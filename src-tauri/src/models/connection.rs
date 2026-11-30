@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineKind {
     MySql,
+    MariaDb,
     Postgres,
     SqlServer,
     Oracle,
@@ -12,7 +13,8 @@ pub enum EngineKind {
 impl EngineKind {
     pub fn parse(value: &str) -> AppResult<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "" | "mysql" | "mariadb" => Ok(Self::MySql),
+            "" | "mysql" => Ok(Self::MySql),
+            "mariadb" => Ok(Self::MariaDb),
             "postgres" | "postgresql" | "pgsql" => Ok(Self::Postgres),
             "mssql" | "sqlserver" | "sql_server" | "sql-server" => Ok(Self::SqlServer),
             "oracle" | "oracledb" => Ok(Self::Oracle),
@@ -23,6 +25,7 @@ impl EngineKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::MySql => "mysql",
+            Self::MariaDb => "mariadb",
             Self::Postgres => "postgres",
             Self::SqlServer => "mssql",
             Self::Oracle => "oracle",
@@ -31,11 +34,20 @@ impl EngineKind {
 
     pub fn default_port(self) -> u16 {
         match self {
-            Self::MySql => 3306,
+            Self::MySql | Self::MariaDb => 3306,
             Self::Postgres => 5432,
             Self::SqlServer => 1433,
             Self::Oracle => 1521,
         }
+    }
+
+    /// MariaDB speaks the MySQL protocol and shares its dump dialect.
+    pub fn is_mysql_family(self) -> bool {
+        matches!(self, Self::MySql | Self::MariaDb)
+    }
+
+    pub fn compatible_with(self, other: Self) -> bool {
+        self == other || (self.is_mysql_family() && other.is_mysql_family())
     }
 }
 
@@ -149,6 +161,11 @@ mod tests {
     #[test]
     fn parses_engine_aliases() {
         assert_eq!(EngineKind::parse("mysql").unwrap(), EngineKind::MySql);
+        assert_eq!(EngineKind::parse("MariaDB").unwrap(), EngineKind::MariaDb);
+        assert_eq!(EngineKind::MariaDb.as_str(), "mariadb");
+        assert_eq!(EngineKind::MariaDb.default_port(), 3306);
+        assert!(EngineKind::MySql.compatible_with(EngineKind::MariaDb));
+        assert!(!EngineKind::MariaDb.compatible_with(EngineKind::Postgres));
         assert_eq!(
             EngineKind::parse("PostgreSQL").unwrap(),
             EngineKind::Postgres

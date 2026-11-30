@@ -68,7 +68,7 @@ pub async fn migrate_database(
         ),
     );
 
-    if source_kind != target_kind {
+    if !source_kind.compatible_with(target_kind) {
         return Err(AppError::msg(format!(
             "same-engine migration only: source is {}, target is {}",
             source_kind.as_str(),
@@ -95,7 +95,7 @@ pub async fn migrate_database(
     }
 
     let dialect = match source_kind {
-        EngineKind::MySql => DumpDialect::Mysql,
+        EngineKind::MySql | EngineKind::MariaDb => DumpDialect::Mysql,
         EngineKind::Postgres => DumpDialect::Postgres,
         EngineKind::SqlServer => DumpDialect::Mssql,
         EngineKind::Oracle => DumpDialect::Oracle,
@@ -436,7 +436,9 @@ async fn rename_schema(
             target.execute_sql(None, &sql).await?;
             Ok(())
         }
-        EngineKind::MySql => rename_mysql_database(target, from, to, progress).await,
+        EngineKind::MySql | EngineKind::MariaDb => {
+            rename_mysql_database(target, from, to, progress).await
+        }
         EngineKind::SqlServer => {
             let sql = format!(
                 "USE [master]; ALTER DATABASE {} MODIFY NAME = {}",

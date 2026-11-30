@@ -1,7 +1,8 @@
-export type EngineKind = 'mysql' | 'postgres' | 'mssql' | 'oracle';
+export type EngineKind = 'mysql' | 'mariadb' | 'postgres' | 'mssql' | 'oracle';
 
 export const ENGINE_PRESETS = {
 	mysql: { name: 'MySQL', port: 3306, username: 'root', database: '' },
+	mariadb: { name: 'MariaDB', port: 3306, username: 'root', database: '' },
 	postgres: { name: 'PostgreSQL', port: 5432, username: 'postgres', database: 'postgres' },
 	mssql: { name: 'SQL Server', port: 1433, username: 'sa', database: 'master' },
 	oracle: { name: 'Oracle', port: 1521, username: 'system', database: 'FREEPDB1' }
@@ -9,6 +10,7 @@ export const ENGINE_PRESETS = {
 
 export function normalizeEngine(value: string | undefined | null): EngineKind {
 	const engine = (value ?? 'mysql').trim().toLowerCase();
+	if (engine === 'mariadb') return 'mariadb';
 	if (engine === 'postgres' || engine === 'postgresql' || engine === 'pgsql') return 'postgres';
 	if (engine === 'mssql' || engine === 'sqlserver' || engine === 'sql_server' || engine === 'sql-server') {
 		return 'mssql';
@@ -19,6 +21,21 @@ export function normalizeEngine(value: string | undefined | null): EngineKind {
 
 export function engineLabel(value: string | undefined | null): string {
 	return ENGINE_PRESETS[normalizeEngine(value)].name;
+}
+
+export function isMysqlFamily(value: string | undefined | null): boolean {
+	const engine = normalizeEngine(value);
+	return engine === 'mysql' || engine === 'mariadb';
+}
+
+/** MySQL and MariaDB can migrate to each other. Other engines match exactly. */
+export function sameEngineFamily(
+	left: string | undefined | null,
+	right: string | undefined | null
+): boolean {
+	const a = normalizeEngine(left);
+	const b = normalizeEngine(right);
+	return a === b || (isMysqlFamily(a) && isMysqlFamily(b));
 }
 
 export function isPostgres(value: string | undefined | null): boolean {

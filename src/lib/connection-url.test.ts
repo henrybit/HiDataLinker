@@ -8,6 +8,9 @@ import {
 describe('connection url', () => {
 	it('uses engine-specific placeholders', () => {
 		expect(connectionUrlPlaceholder('mysql')).toBe('mysql://root:password@127.0.0.1:3306/database');
+		expect(connectionUrlPlaceholder('mariadb')).toBe(
+			'mariadb://root:password@127.0.0.1:3306/database'
+		);
 		expect(connectionUrlPlaceholder('pgsql')).toBe(
 			'postgresql://postgres:password@127.0.0.1:5432/postgres'
 		);
@@ -44,7 +47,7 @@ describe('connection url', () => {
 			oracleConnect: ''
 		});
 		expect(parseConnectionUrl('mariadb://root@127.0.0.1/app')).toEqual({
-			engine: 'mysql',
+			engine: 'mariadb',
 			host: '127.0.0.1',
 			port: 3306,
 			username: 'root',

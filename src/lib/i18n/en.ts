@@ -1,7 +1,7 @@
 export const en = {
 	'app.title': 'HiDataLinker',
 	'welcome.blurb':
-		'Navicat-style manager for MySQL, PostgreSQL, SQL Server, and Oracle. Create a connection, browse tables, views, indexes, triggers and functions, then inspect data or run SQL.',
+		'Navicat-style manager for MySQL, MariaDB, PostgreSQL, SQL Server, and Oracle. Create a connection, browse tables, views, indexes, triggers and functions, then inspect data or run SQL.',
 	'welcome.newConnection': 'New Connection',
 
 	'toolbar.newConnection': 'New Connection',
@@ -131,6 +131,7 @@ export const en = {
 	'dialog.test': 'Test Connection',
 	'dialog.testing': 'Testing…',
 	'dialog.hostPlaceholderMysql': 'host or paste mysql://…',
+	'dialog.hostPlaceholderMariadb': 'host or paste mariadb://…',
 	'dialog.hostPlaceholderPostgres': 'host or paste postgresql://…',
 	'dialog.hostPlaceholderMssql': 'host or paste mssql://…',
 	'dialog.hostPlaceholderOracle': 'host or paste jdbc:oracle:thin:@…',
@@ -963,7 +964,7 @@ export const en = {
 	'agentMode.live.importConnection': 'Connection',
 	'agentMode.live.importSchema': 'Schema / database',
 	'agentMode.live.importTable': 'Table',
-	'agentMode.live.importNoMysqlPg': 'No MySQL/PostgreSQL connections',
+	'agentMode.live.importNoMysqlPg': 'No MySQL, MariaDB, or PostgreSQL connections',
 	'agentMode.live.importViewDdl': 'View recommended CREATE TABLE',
 	'agentMode.live.importViewScript': 'View import script details',
 	'agentMode.live.importSqlEditable':

@@ -3,7 +3,7 @@ import type { MessageKey } from './en';
 export const zh: Record<MessageKey, string> = {
 	'app.title': 'HiDataLinker',
 	'welcome.blurb':
-		'面向 MySQL、PostgreSQL、SQL Server 与 Oracle 的 Navicat 风格管理工具。创建连接后可浏览表、视图、索引、触发器与函数，并查看数据或执行 SQL。',
+		'面向 MySQL、MariaDB、PostgreSQL、SQL Server 与 Oracle 的 Navicat 风格管理工具。创建连接后可浏览表、视图、索引、触发器与函数，并查看数据或执行 SQL。',
 	'welcome.newConnection': '新建连接',
 
 	'toolbar.newConnection': '新建连接',
@@ -129,6 +129,7 @@ export const zh: Record<MessageKey, string> = {
 	'dialog.test': '测试连接',
 	'dialog.testing': '测试中…',
 	'dialog.hostPlaceholderMysql': '主机，或粘贴 mysql://…',
+	'dialog.hostPlaceholderMariadb': '主机，或粘贴 mariadb://…',
 	'dialog.hostPlaceholderPostgres': '主机，或粘贴 postgresql://…',
 	'dialog.hostPlaceholderMssql': '主机，或粘贴 mssql://…',
 	'dialog.hostPlaceholderOracle': '主机，或粘贴 jdbc:oracle:thin:@…',
@@ -936,7 +937,7 @@ export const zh: Record<MessageKey, string> = {
 	'agentMode.live.importConnection': '连接',
 	'agentMode.live.importSchema': 'Schema / 数据库',
 	'agentMode.live.importTable': '表名',
-	'agentMode.live.importNoMysqlPg': '暂无 MySQL/PostgreSQL 连接',
+	'agentMode.live.importNoMysqlPg': '暂无 MySQL、MariaDB 或 PostgreSQL 连接',
 	'agentMode.live.importViewDdl': '查看推荐的建表 DDL',
 	'agentMode.live.importViewScript': '查看导入脚本明细',
 	'agentMode.live.importSqlEditable': '可以直接修改下面的 SQL，确认导入时按修改后的语句执行。',

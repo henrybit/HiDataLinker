@@ -1,4 +1,4 @@
-export type EngineKind = 'mysql' | 'postgres' | 'mssql' | 'oracle';
+export type EngineKind = 'mysql' | 'mariadb' | 'postgres' | 'mssql' | 'oracle';
 
 export type ObjectKind =
 	| 'table'

@@ -5,7 +5,7 @@
 	import { api, errorMessage, isTauriRuntime } from '$lib/api/tauri';
 	import type { ConnectionListItem, MigrateProgressEvent } from '$lib/api/types';
 	import { testRequestFromConnection } from '$lib/connection-test';
-	import { engineLabel, normalizeEngine } from '$lib/engine';
+	import { engineLabel, sameEngineFamily } from '$lib/engine';
 	import { schemaNounLabel, schemaNounLower, t } from '$lib/i18n/i18n.svelte';
 	import { asMigrationLogs, type MigrationHistorySummary } from '$lib/migration/history';
 	import {
@@ -51,8 +51,9 @@
 	);
 	const targetOptions = $derived.by(() => {
 		if (!sourceConnection) return [];
-		const engine = normalizeEngine(sourceConnection.engine);
-		return workspace.connections.filter((item) => normalizeEngine(item.engine) === engine);
+		return workspace.connections.filter((item) =>
+			sameEngineFamily(item.engine, sourceConnection.engine)
+		);
 	});
 	const noun = $derived(schemaNounLabel(sourceConnection?.engine));
 	const nounLower = $derived(schemaNounLower(sourceConnection?.engine));
@@ -184,10 +185,10 @@
 		sourceName = '';
 		targetName = '';
 		resetChecks();
-		const engine = normalizeEngine(
-			workspace.connections.find((item) => item.id === connectionId)?.engine
+		const sourceEngine = workspace.connections.find((item) => item.id === connectionId)?.engine;
+		const options = workspace.connections.filter((item) =>
+			sameEngineFamily(item.engine, sourceEngine)
 		);
-		const options = workspace.connections.filter((item) => normalizeEngine(item.engine) === engine);
 		if (!options.some((item) => item.id === targetConnectionId)) {
 			targetConnectionId = options[0]?.id ?? '';
 		}

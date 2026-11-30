@@ -70,7 +70,7 @@
 	const connections = $derived(
 		workspace.connections.filter((item) => {
 			const engine = item.engine.toLowerCase();
-			return engine.includes('mysql') || engine.includes('postgres');
+			return engine.includes('mysql') || engine.includes('mariadb') || engine.includes('postgres');
 		})
 	);
 

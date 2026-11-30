@@ -4,7 +4,7 @@
 	import { api, errorMessage, isTauriRuntime } from '$lib/api/tauri';
 	import type { ConnectionListItem, MigrateProgressEvent } from '$lib/api/types';
 	import { testRequestFromConnection } from '$lib/connection-test';
-	import { engineLabel, normalizeEngine } from '$lib/engine';
+	import { engineLabel, sameEngineFamily } from '$lib/engine';
 	import { schemaNounLabel, schemaNounLower, t } from '$lib/i18n/i18n.svelte';
 	import { migrateLevelClass, migratePhaseLabel } from '$lib/migration/labels';
 	import { rememberMigration } from '$lib/migration/save';
@@ -22,7 +22,7 @@
 	const sameEngineTargets = $derived(
 		prompt
 			? workspace.connections.filter(
-					(item) => normalizeEngine(item.engine) === normalizeEngine(prompt.engine)
+					(item) => sameEngineFamily(item.engine, prompt.engine)
 				)
 			: []
 	);

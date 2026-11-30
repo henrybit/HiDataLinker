@@ -57,9 +57,9 @@ pub fn prepare_import_script(
         return Err(AppError::msg("agentId and sessionId are required"));
     }
     let engine = request.engine.trim().to_ascii_lowercase();
-    if engine != "mysql" && engine != "postgres" && engine != "postgresql" {
+    if engine != "mysql" && engine != "mariadb" && engine != "postgres" && engine != "postgresql" {
         return Err(AppError::msg(
-            "import currently supports mysql and postgres only",
+            "import currently supports mysql, mariadb, and postgres only",
         ));
     }
     let path = PathBuf::from(request.attachment_path.trim());

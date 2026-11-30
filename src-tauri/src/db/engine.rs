@@ -98,13 +98,17 @@ enum EngineDriver {
 #[derive(Clone)]
 pub struct LiveEngine {
     driver: EngineDriver,
+    kind: EngineKind,
     audit: Option<AuditScope>,
 }
 
 impl LiveEngine {
     pub fn from_profile(profile: &ConnectionProfile) -> AppResult<Self> {
-        let driver = match profile.engine_kind()? {
-            EngineKind::MySql => EngineDriver::MySql(MySqlEngine::from_profile(profile)?),
+        let kind = profile.engine_kind()?;
+        let driver = match kind {
+            EngineKind::MySql | EngineKind::MariaDb => {
+                EngineDriver::MySql(MySqlEngine::from_profile(profile)?)
+            }
             EngineKind::Postgres => EngineDriver::Postgres(PostgresEngine::from_profile(profile)?),
             EngineKind::SqlServer => {
                 EngineDriver::SqlServer(SqlServerEngine::from_profile(profile)?)
@@ -113,6 +117,7 @@ impl LiveEngine {
         };
         Ok(Self {
             driver,
+            kind,
             audit: None,
         })
     }
@@ -139,17 +144,12 @@ impl LiveEngine {
     }
 
     pub fn kind(&self) -> EngineKind {
-        match &self.driver {
-            EngineDriver::MySql(_) => EngineKind::MySql,
-            EngineDriver::Postgres(_) => EngineKind::Postgres,
-            EngineDriver::SqlServer(_) => EngineKind::SqlServer,
-            EngineDriver::Oracle(_) => EngineKind::Oracle,
-        }
+        self.kind
     }
 
     pub async fn test(request: &TestConnectionRequest) -> AppResult<()> {
         match request.engine_kind()? {
-            EngineKind::MySql => MySqlEngine::test(request).await,
+            EngineKind::MySql | EngineKind::MariaDb => MySqlEngine::test(request).await,
             EngineKind::Postgres => PostgresEngine::test(request).await,
             EngineKind::SqlServer => SqlServerEngine::test(request).await,
             EngineKind::Oracle => OracleEngine::test(request).await,

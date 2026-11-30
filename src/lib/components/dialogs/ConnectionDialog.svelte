@@ -52,7 +52,9 @@
 				? t('dialog.hostPlaceholderMssql')
 				: engine === 'oracle'
 					? t('dialog.hostPlaceholderOracle')
-					: t('dialog.hostPlaceholderMysql')
+					: engine === 'mariadb'
+						? t('dialog.hostPlaceholderMariadb')
+						: t('dialog.hostPlaceholderMysql')
 	);
 	const databaseHint = $derived(
 		engine === 'postgres'
@@ -238,6 +240,7 @@
 					onchange={(event) => applyEngine(normalizeEngine(event.currentTarget.value))}
 				>
 					<option value="mysql">MySQL</option>
+					<option value="mariadb">MariaDB</option>
 					<option value="postgres">PostgreSQL</option>
 					<option value="mssql">SQL Server</option>
 					<option value="oracle">Oracle</option>
@@ -358,7 +361,7 @@
 							: t('dialog.verifyCertOff')}
 				</p>
 			{/if}
-			{#if engine === 'mysql' || engine === 'postgres' || (certificateChoice && profile.sslVerify)}
+			{#if engine === 'mysql' || engine === 'mariadb' || engine === 'postgres' || (certificateChoice && profile.sslVerify)}
 				<label class="field">
 					<span>{t('dialog.sslCa')}</span>
 					<div class="field-control">

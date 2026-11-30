@@ -26,6 +26,7 @@ const EZCONNECT_SERVICE = /^(?:\/\/)?([^:/?#]+)(?::(\d{1,5}))?\/([^/?#]+)$/;
 
 export const CONNECTION_URL_PLACEHOLDERS = {
 	mysql: 'mysql://root:password@127.0.0.1:3306/database',
+	mariadb: 'mariadb://root:password@127.0.0.1:3306/database',
 	postgres: 'postgresql://postgres:password@127.0.0.1:5432/postgres',
 	mssql: 'mssql://sa:password@127.0.0.1:1433/master',
 	oracle: 'jdbc:oracle:thin:@127.0.0.1:1521:ORCL'
