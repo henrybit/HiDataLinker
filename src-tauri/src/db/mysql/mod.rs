@@ -661,6 +661,12 @@ impl DatabaseEngine for MySqlEngine {
                 columns.len(),
                 rows.len()
             )));
+            if matches!(statement_kind(sql), "insert" | "update" | "delete") {
+                messages.push(crate::models::QueryLogEntry::notice(format!(
+                    "RETURNING returned {} row(s)",
+                    rows.len()
+                )));
+            }
         }
         if !info.is_empty() {
             messages.push(crate::models::QueryLogEntry::notice(info));

@@ -29,6 +29,8 @@
 	import RecordFormView from './RecordFormView.svelte';
 	import RowEditorDialog from './RowEditorDialog.svelte';
 	import StructureGrid from './StructureGrid.svelte';
+	import { serverCapability } from '$lib/engine';
+	import { historySelect } from '$lib/sql/mariadb-history';
 	import { t } from '$lib/i18n/i18n.svelte';
 
 	let {
@@ -59,6 +61,8 @@
 	let success = $state<string | null>(null);
 	let page = $state(0);
 	let pageSize = $state(100);
+	let historyAsOf = $state('');
+	let historyUntil = $state('');
 	let loading = $state(false);
 	let requestId = 0;
 	let selectedRow = $state(0);
@@ -79,6 +83,11 @@
 
 	const connection = $derived(workspace.connections.find((item) => item.id === connectionId));
 	const engine = $derived(connection?.engine);
+	const systemVersioned = $derived(
+		serverCapability(connection, 'systemVersioning') &&
+			workspace.schema[connectionId]?.tables[schema]?.find((item) => item.name === name)
+				?.systemVersioned === true
+	);
 	const estimatedRows = $derived(
 		workspace.schema[connectionId]?.tables[schema]?.find((item) => item.name === name)?.tableRows ??
 			null
@@ -117,7 +126,22 @@
 		success = null;
 		try {
 			await afterPaint();
-			const next = await api.previewTable(connectionId, schema, name, pageSize, page * pageSize);
+			const next =
+				systemVersioned && (historyAsOf.trim() || historyUntil.trim())
+					? await api.executeSql(
+							connectionId,
+							historySelect(
+								engine,
+								schema,
+								name,
+								pageSize,
+								page * pageSize,
+								historyAsOf,
+								historyUntil
+							),
+							schema
+						)
+					: await api.previewTable(connectionId, schema, name, pageSize, page * pageSize);
 			if (id !== requestId) return;
 			result = next;
 			selectedRow = Math.min(selectedRow, Math.max(0, next.rows.length - 1));
@@ -363,6 +387,8 @@
 		void name;
 		void page;
 		void pageSize;
+		void historyAsOf;
+		void historyUntil;
 		void workspace.tableDataRevision(connectionId, schema, name);
 		void loadData();
 	});
@@ -406,6 +432,26 @@
 			<button class="btn" disabled={loading} onclick={refreshData} title={t('table.refreshTitle')}
 				>{t('table.refresh')}</button
 			>
+			{#if systemVersioned}
+				<label class="history-time">
+					{t('table.asOf')}
+					<input
+						type="text"
+						placeholder="2016-10-09 08:07:06"
+						title={t('table.historyHint')}
+						bind:value={historyAsOf}
+					/>
+				</label>
+				<label class="history-time">
+					{t('table.until')}
+					<input
+						type="text"
+						placeholder="2016-10-09 09:00:00"
+						title={t('table.historyHint')}
+						bind:value={historyUntil}
+					/>
+				</label>
+			{/if}
 			<span>{t('table.page', { page: page + 1, size: pageSize })}</span>
 			{#if estimatedRows != null}
 				<span>~{formatNumber(estimatedRows)}</span>
