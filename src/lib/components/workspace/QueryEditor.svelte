@@ -530,6 +530,7 @@
 					bind:value={text}
 					bind:selection={selectionText}
 					engine={connection?.engine}
+					server={connection?.server}
 					{active}
 					onRun={run}
 					onFormat={format}

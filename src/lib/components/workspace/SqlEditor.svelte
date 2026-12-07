@@ -19,12 +19,14 @@
 		placeholder,
 		type ViewUpdate
 	} from '@codemirror/view';
+	import type { ServerIdentity } from '$lib/api/types';
 	import { sqlDialectFor } from '$lib/sql/dialect';
 
 	let {
 		value = $bindable(''),
 		selection = $bindable(''),
 		engine = null,
+		server = null,
 		placeholderText = '',
 		active = true,
 		onRun,
@@ -36,6 +38,7 @@
 		/** Text of the main selection; empty when the cursor has no range. */
 		selection?: string;
 		engine?: string | null;
+		server?: ServerIdentity | null;
 		placeholderText?: string;
 		active?: boolean;
 		onRun?: () => void;
@@ -79,9 +82,12 @@
 		editor.focus();
 	}
 
-	function languageExtension(engineValue: string | null | undefined) {
+	function languageExtension(
+		engineValue: string | null | undefined,
+		serverValue: ServerIdentity | null | undefined
+	) {
 		return sql({
-			dialect: sqlDialectFor(engineValue),
+			dialect: sqlDialectFor(engineValue, serverValue),
 			upperCaseKeywords: true
 		});
 	}
@@ -142,7 +148,7 @@
 							}
 						}
 					]),
-					dialectCompartment.of(languageExtension(initialEngine)),
+					dialectCompartment.of(languageExtension(initialEngine, untrack(() => server))),
 					placeholder(initialPlaceholder),
 					EditorView.updateListener.of((update: ViewUpdate) => {
 						if (update.docChanged) {
@@ -197,9 +203,10 @@
 	$effect(() => {
 		const editor = view;
 		const nextEngine = engine;
+		const nextServer = server;
 		if (!editor) return;
 		editor.dispatch({
-			effects: dialectCompartment.reconfigure(languageExtension(nextEngine))
+			effects: dialectCompartment.reconfigure(languageExtension(nextEngine, nextServer))
 		});
 	});
 

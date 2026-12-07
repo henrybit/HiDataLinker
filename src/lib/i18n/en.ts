@@ -1024,6 +1024,7 @@ export const en = {
 	'agentMode.live.contextAutoCompressed':
 		'Auto-compressed history (summary {summary} chars · recent {recent} chars).',
 	'menu.schemaHealth': 'Schema health check',
+	'menu.vectorTemplate': 'Vector distance query',
 	'health.tabTitle': 'Health: {name}',
 	'health.title': 'Schema health check',
 	'health.running': 'Checking…',

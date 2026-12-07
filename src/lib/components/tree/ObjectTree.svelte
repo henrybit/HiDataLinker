@@ -271,6 +271,7 @@
 										...(isPostgres(connection.engine) || connection.server?.product === 'mariadb'
 											? (['schema-health'] as const)
 											: []),
+										...(connection.server?.vector ? (['vector-template'] as const) : []),
 										'run-sql-file',
 										'create-database',
 										'dump-database-data',
@@ -284,6 +285,7 @@
 										...(isPostgres(connection.engine) || connection.server?.product === 'mariadb'
 											? (['schema-health'] as const)
 											: []),
+										...(connection.server?.vector ? (['vector-template'] as const) : []),
 										'run-sql-file',
 										'create-database',
 										'dump-database-data',

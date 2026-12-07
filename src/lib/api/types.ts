@@ -357,6 +357,7 @@ export type ContextMenuAction =
 	| 'open-ddl'
 	| 'refresh-matview'
 	| 'schema-health'
+	| 'vector-template'
 	| 'ask-ai';
 
 export interface CreateDatabasePrompt {

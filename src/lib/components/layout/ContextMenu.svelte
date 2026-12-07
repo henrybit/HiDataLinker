@@ -2,6 +2,7 @@
 	import { folderLabel, workspace } from '$lib/stores/workspace.svelte';
 	import { t, schemaNounLabel } from '$lib/i18n/i18n.svelte';
 	import type { ContextMenuAction } from '$lib/api/types';
+	import { VECTOR_DISTANCE_TEMPLATE } from '$lib/sql/dialect';
 
 	const menu = $derived(workspace.contextMenu);
 
@@ -74,6 +75,11 @@
 			case 'schema-health':
 				if (connectionId && schema) workspace.openSchemaHealth(connectionId, schema);
 				break;
+			case 'vector-template':
+				if (connectionId) {
+					void workspace.openQuery(connectionId, schema, VECTOR_DISTANCE_TEMPLATE);
+				}
+				break;
 			case 'ask-ai':
 				if (connectionId) {
 					workspace.openAssist(connectionId, schema, {
@@ -144,6 +150,7 @@
 			'open-ddl': 'menu.viewDdl',
 			'refresh-matview': 'menu.refreshMatview',
 			'schema-health': 'menu.schemaHealth',
+			'vector-template': 'menu.vectorTemplate',
 			'ask-ai': 'menu.askAi'
 		};
 		return t(keys[action]);
