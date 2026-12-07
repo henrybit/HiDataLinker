@@ -120,6 +120,9 @@ pub struct ServerIdentity {
     pub galera: bool,
     /// `@@sql_mode` contains `ORACLE`.
     pub oracle_mode: bool,
+    /// Account plugin from `mysql.global_priv` when that table is the privilege source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auth_plugin: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

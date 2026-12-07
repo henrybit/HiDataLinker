@@ -33,6 +33,7 @@ pub fn parse_server_identity(version: &str, comment: &str) -> ServerIdentity {
         global_priv: mariadb && release_at_least(&release, 10, 4, 0),
         galera: false,
         oracle_mode: false,
+        auth_plugin: None,
     }
 }
 

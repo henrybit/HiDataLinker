@@ -20,6 +20,9 @@
 			{t('status.openSessions', { open: openCount, max: MAX_OPEN_SESSIONS })}
 			{#if active}
 				· {sessionEngineLabel(active)}
+				{#if active.server?.authPlugin}
+					· {active.server.authPlugin}
+				{/if}
 			{/if}
 		{/if}
 	</span>

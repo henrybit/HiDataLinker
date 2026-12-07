@@ -940,7 +940,29 @@ async fn load_identity(conn: &mut Conn) -> AppResult<ServerIdentity> {
     let mut identity = parse_server_identity(&version, comment.as_deref().unwrap_or(""));
     identity.galera = probe_flag(conn, "SHOW GLOBAL STATUS LIKE 'wsrep_on'").await;
     identity.oracle_mode = probe_oracle_mode(conn).await;
+    if identity.global_priv {
+        identity.auth_plugin = probe_auth_plugin(conn).await;
+    }
     Ok(identity)
+}
+
+async fn probe_auth_plugin(conn: &mut Conn) -> Option<String> {
+    let plugin: Option<Option<String>> = conn
+        .query_first(
+            "SELECT JSON_UNQUOTE(JSON_EXTRACT(Priv, '$.plugin'))
+             FROM mysql.global_priv
+             WHERE User = SUBSTRING_INDEX(CURRENT_USER(), '@', 1)
+               AND Host = SUBSTRING_INDEX(CURRENT_USER(), '@', -1)
+             LIMIT 1",
+        )
+        .await
+        .ok()?;
+    let plugin = plugin.flatten()?.trim().trim_matches('"').to_string();
+    if plugin.is_empty() || plugin.eq_ignore_ascii_case("null") {
+        None
+    } else {
+        Some(plugin)
+    }
 }
 
 async fn probe_flag(conn: &mut Conn, sql: &str) -> bool {

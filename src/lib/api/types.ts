@@ -54,6 +54,7 @@ export interface ServerIdentity {
 	globalPriv: boolean;
 	galera: boolean;
 	oracleMode: boolean;
+	authPlugin?: string | null;
 }
 
 export interface ConnectionListItem {
