@@ -197,7 +197,7 @@ export function buildPropertyGraph(
 	const graphName = `${schema}_graph`.toLowerCase().replace(/[^a-z0-9_]/g, '_');
 	const vertexLines = [...vertices.values()].map(
 		(vertex) =>
-			`        ${qualifyIdent('postgres', vertex.node.schema, vertex.node.name)} AS ${q(vertex.alias)} KEY (${list(vertex.key)})${properties.get(vertex.alias) ?? ''}`
+			`        ${qualifyIdent('postgres', vertex.node.schema, vertex.node.name)} AS ${q(vertex.alias)} KEY (${list(vertex.key)})${properties.clauses.get(vertex.alias) ?? ''}`
 	);
 	const edgeLines = edges.map((edge) =>
 		[
@@ -205,7 +205,7 @@ export function buildPropertyGraph(
 			`        ${qualifyIdent('postgres', edge.table.schema, edge.table.name)} AS ${q(edge.alias)} KEY (${list(edge.key)})`,
 			`            SOURCE KEY (${list(edge.source.columns)}) REFERENCES ${q(edge.source.vertex.alias)} (${list(edge.source.references)})`,
 			`            DESTINATION KEY (${list(edge.destination.columns)}) REFERENCES ${q(edge.destination.vertex.alias)} (${list(edge.destination.references)})`,
-			edge.properties ? (properties.get(edge.alias) ?? '').trimStart() || null : 'NO PROPERTIES'
+			edge.properties ? (properties.clauses.get(edge.alias) ?? '').trimStart() || null : 'NO PROPERTIES'
 		]
 			.filter((line): line is string => line !== null)
 			.map((line, index) => (index >= 4 ? `            ${line}` : line))
@@ -220,7 +220,7 @@ export function buildPropertyGraph(
 		schema,
 		graphName,
 		createSql,
-		exampleSql: exampleQuery(qualifiedGraph, [...vertices.values()], edges),
+		exampleSql: exampleQuery(qualifiedGraph, [...vertices.values()], edges, properties.names),
 		vertexCount: vertices.size,
 		edgeCount: edges.length,
 		inferredCount: edges.filter((edge) => edge.inferred).length,
@@ -233,9 +233,10 @@ export function buildPropertyGraph(
  * A property name must have one data type across the whole graph, so columns
  * whose name clashes with a differently typed column elsewhere get prefixed.
  */
-function propertyLists(
-	elements: Array<{ node: CatalogObject; alias: string }>
-): Map<string, string> {
+function propertyLists(elements: Array<{ node: CatalogObject; alias: string }>): {
+	clauses: Map<string, string>;
+	names: Map<string, Map<string, string>>;
+} {
 	const types = new Map<string, Set<string>>();
 	for (const { node } of elements) {
 		for (const column of node.columns) {
@@ -243,22 +244,26 @@ function propertyLists(
 			types.set(name, (types.get(name) ?? new Set()).add(column.dataType.toLowerCase()));
 		}
 	}
-	const out = new Map<string, string>();
+	const clauses = new Map<string, string>();
+	const names = new Map<string, Map<string, string>>();
 	for (const { node, alias } of elements) {
-		const clashes = node.columns.some(
-			(column) => (types.get(column.name.toLowerCase())?.size ?? 0) > 1
-		);
+		const exposed = new Map<string, string>();
+		for (const column of node.columns) {
+			const clash = (types.get(column.name.toLowerCase())?.size ?? 0) > 1;
+			exposed.set(column.name.toLowerCase(), clash ? `${alias}_${column.name}` : column.name);
+		}
+		names.set(alias, exposed);
+		const clashes = [...exposed.values()].some((name, index) => name !== node.columns[index]?.name);
 		if (!clashes) continue;
 		const items = [...node.columns]
 			.sort((a, b) => a.ordinal - b.ordinal)
-			.map((column) =>
-				(types.get(column.name.toLowerCase())?.size ?? 0) > 1
-					? `${q(column.name)} AS ${q(`${alias}_${column.name}`)}`
-					: q(column.name)
-			);
-		out.set(alias, ` PROPERTIES (${items.join(', ')})`);
+			.map((column) => {
+				const property = exposed.get(column.name.toLowerCase()) ?? column.name;
+				return property === column.name ? q(column.name) : `${q(column.name)} AS ${q(property)}`;
+			});
+		clauses.set(alias, ` PROPERTIES (${items.join(', ')})`);
 	}
-	return out;
+	return { clauses, names };
 }
 
 function mostCommonSchema(schemas: string[]): string | undefined {
@@ -268,9 +273,17 @@ function mostCommonSchema(schemas: string[]): string | undefined {
 }
 
 /** Prefers a two-hop path so the example shows what graph queries add over joins. */
-function exampleQuery(graphName: string, vertices: Vertex[], edges: Edge[]): string {
+function exampleQuery(
+	graphName: string,
+	vertices: Vertex[],
+	edges: Edge[],
+	names: Map<string, Map<string, string>>
+): string {
 	const keyColumns = (variable: string, vertex: Vertex) =>
-		vertex.key.map((column) => `${variable}.${q(column)} AS ${q(`${variable}_${column}`)}`);
+		vertex.key.map((column) => {
+			const property = names.get(vertex.alias)?.get(column.toLowerCase()) ?? column;
+			return `${variable}.${q(property)} AS ${q(`${variable}_${column}`)}`;
+		});
 	const node = (variable: string, vertex: Vertex) => `(${variable} IS ${q(vertex.alias)})`;
 	const hop = (edge: Edge) => `-[IS ${q(edge.alias)}]->`;
 

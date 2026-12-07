@@ -157,6 +157,28 @@ describe('buildPropertyGraph', () => {
 		);
 	});
 
+	it('uses renamed properties in the example when a key column type clashes', () => {
+		const catalog: SchemaCatalog = {
+			objects: [
+				table('customers', [
+					['id', 'integer', true],
+					['name', 'text']
+				]),
+				table('accounts', [
+					['id', 'bigint', true],
+					['customer_id', 'integer']
+				])
+			],
+			foreignKeys: [fk('accounts', 'customers', [['customer_id', 'id']])],
+			warnings: []
+		};
+		const graph = assembleGraph(catalog, [], []);
+		const next = buildPropertyGraph(graph, 'pg', all)!;
+		expect(next.createSql).toContain('"id" AS "customers_id"');
+		expect(next.exampleSql).toContain('."customers_id"');
+		expect(next.exampleSql).not.toContain('."id"');
+	});
+
 	it('respects the graph filters', () => {
 		const physical = buildPropertyGraph(fixtureGraph, 'pg', { ...all, inferred: false })!;
 		expect(physical.inferredCount).toBe(0);
