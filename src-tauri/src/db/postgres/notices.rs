@@ -1,5 +1,5 @@
 use crate::error::{AppError, AppResult};
-use crate::models::QueryLogEntry;
+use crate::models::{QueryLogEntry, QueryLogLevel};
 use deadpool_postgres::{Connect, ObjectId};
 use futures_util::future::BoxFuture;
 use futures_util::StreamExt;
@@ -132,10 +132,20 @@ impl NoticeCapture {
 }
 
 fn notice_entry(notice: &DbError) -> QueryLogEntry {
-    let text = format_notice(notice);
-    match notice.severity() {
-        "WARNING" => QueryLogEntry::warning(text),
-        _ => QueryLogEntry::notice(text),
+    QueryLogEntry {
+        level: notice_level(notice.severity()),
+        text: format_notice(notice),
+    }
+}
+
+pub(super) fn notice_level(severity: &str) -> QueryLogLevel {
+    match severity {
+        "ERROR" | "FATAL" | "PANIC" => QueryLogLevel::Error,
+        "WARNING" => QueryLogLevel::Warning,
+        "DEBUG" | "DEBUG1" | "DEBUG2" | "DEBUG3" | "DEBUG4" | "DEBUG5" | "LOG" | "INFO" => {
+            QueryLogLevel::Info
+        }
+        _ => QueryLogLevel::Notice,
     }
 }
 
@@ -164,7 +174,8 @@ fn context_is_useful(context: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::context_is_useful;
+    use super::{context_is_useful, notice_level};
+    use crate::models::QueryLogLevel;
 
     #[test]
     fn hides_single_raise_frame() {
@@ -175,6 +186,15 @@ mod tests {
             "PL/pgSQL function audit() line 3 at RAISE\nSQL statement \"SELECT audit()\""
         ));
         assert!(context_is_useful("SQL function \"f\" statement 1"));
+    }
+
+    #[test]
+    fn maps_server_severity_to_the_log_level() {
+        assert_eq!(notice_level("NOTICE"), QueryLogLevel::Notice);
+        assert_eq!(notice_level("WARNING"), QueryLogLevel::Warning);
+        assert_eq!(notice_level("INFO"), QueryLogLevel::Info);
+        assert_eq!(notice_level("LOG"), QueryLogLevel::Info);
+        assert_eq!(notice_level("ERROR"), QueryLogLevel::Error);
     }
 }
 
