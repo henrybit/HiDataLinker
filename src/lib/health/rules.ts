@@ -34,7 +34,11 @@ export const healthRules: Record<string, HealthRuleMeta> = {
 	table_inheritance: rule('table_inheritance', 'dontDoThis'),
 	uppercase_identifier: rule('uppercase_identifier', 'dontDoThis'),
 	sequence_exhaustion: rule('sequence_exhaustion', 'general'),
-	sql_ascii_encoding: rule('sql_ascii_encoding', 'dontDoThis')
+	sql_ascii_encoding: rule('sql_ascii_encoding', 'dontDoThis'),
+	utf8_charset: rule('utf8_charset', 'general'),
+	nontransactional_engine: rule('nontransactional_engine', 'general'),
+	system_version_unpartitioned: rule('system_version_unpartitioned', 'general'),
+	oracle_sql_mode: rule('oracle_sql_mode', 'general')
 };
 
 export const severityOrder: HealthSeverity[] = ['error', 'warning', 'info'];

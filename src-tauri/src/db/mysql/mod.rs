@@ -1,3 +1,4 @@
+mod health;
 mod identity;
 mod values;
 
@@ -717,6 +718,22 @@ impl DatabaseEngine for MySqlEngine {
         })
     }
 
+    async fn schema_health(&self, schema: &str) -> AppResult<crate::models::SchemaHealthReport> {
+        let Some(identity) = self.cached_identity() else {
+            return Err(AppError::msg(
+                "schema health check is only available for PostgreSQL",
+            ));
+        };
+        if identity.product != identity::PRODUCT_MARIADB {
+            return Err(AppError::msg(
+                "schema health check is only available for PostgreSQL",
+            ));
+        }
+        validate_ident(schema)?;
+        let mut conn = self.conn().await?;
+        health::schema_health(&mut conn, schema, &identity).await
+    }
+
     async fn explain_plan(
         &self,
         schema: Option<&str>,
@@ -872,7 +889,7 @@ fn ssl_opts_from_ca(ssl_ca: Option<&str>) -> AppResult<Option<SslOpts>> {
     Ok(Some(SslOpts::default().with_root_certs(vec![path.into()])))
 }
 
-fn extract_ddl(row: &Row) -> AppResult<String> {
+pub(super) fn extract_ddl(row: &Row) -> AppResult<String> {
     for index in 0..row.len() {
         if let Some(value) = row.as_ref(index) {
             if let Some(text) = value_to_display(value) {

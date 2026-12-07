@@ -1099,6 +1099,18 @@ export const en = {
 	'health.rule.sql_ascii_encoding.title': 'SQL_ASCII database encoding',
 	'health.rule.sql_ascii_encoding.reason':
 		'SQL_ASCII does not validate encodings, so unconvertible data creeps in. Create a database with a proper encoding and migrate the data.',
+	'health.rule.utf8_charset.title': 'Three-byte utf8',
+	'health.rule.utf8_charset.reason':
+		'MariaDB utf8 is an alias of utf8mb3 and cannot store every Unicode character. Convert the table to utf8mb4. This rewrites the table.',
+	'health.rule.nontransactional_engine.title': 'Non-transactional engine',
+	'health.rule.nontransactional_engine.reason':
+		'MyISAM and Aria do not roll back partial writes. Move the table to InnoDB if it needs transactions. Check the table after the engine change.',
+	'health.rule.system_version_unpartitioned.title': 'Large system-versioned table',
+	'health.rule.system_version_unpartitioned.reason':
+		'History rows stay in the table. A system-versioned table larger than 1 GiB without partitions will keep growing. Partition it by system time before the history gets larger.',
+	'health.rule.oracle_sql_mode.title': 'ORACLE sql_mode',
+	'health.rule.oracle_sql_mode.reason':
+		'This session uses ORACLE sql_mode. Routines created in that mode do not match ordinary SQL. Confirm each routine was created in the mode you expect.',
 	'menu.askAi': 'Ask AI to draft SQL…',
 	'assist.title': 'SQL drafting assistant',
 	'assist.open': 'AI draft',

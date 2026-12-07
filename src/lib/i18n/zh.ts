@@ -1066,6 +1066,18 @@ export const zh: Record<MessageKey, string> = {
 	'health.rule.sql_ascii_encoding.title': '数据库编码为 SQL_ASCII',
 	'health.rule.sql_ascii_encoding.reason':
 		'SQL_ASCII 不校验编码，容易混入无法转换的数据。需要用正确的编码新建数据库并迁移数据。',
+	'health.rule.utf8_charset.title': '三字节 utf8',
+	'health.rule.utf8_charset.reason':
+		'MariaDB 的 utf8 是 utf8mb3 的别名，存不下全部 Unicode。把表转成 utf8mb4。转换会重写表。',
+	'health.rule.nontransactional_engine.title': '非事务引擎',
+	'health.rule.nontransactional_engine.reason':
+		'MyISAM 和 Aria 不能回滚写到一半的修改。需要事务时改成 InnoDB，改完后核对数据。',
+	'health.rule.system_version_unpartitioned.title': '大表开了系统版本但没有分区',
+	'health.rule.system_version_unpartitioned.reason':
+		'历史行留在表里。超过 1 GiB 又没有分区的系统版本表会一直变大。按系统时间分区，赶在历史继续增长之前。',
+	'health.rule.oracle_sql_mode.title': 'sql_mode 含 ORACLE',
+	'health.rule.oracle_sql_mode.reason':
+		'当前会话使用 ORACLE sql_mode。这种模式下创建的例程和普通 SQL 不一样。请确认每个例程是在预期的模式下创建的。',
 	'menu.askAi': 'AI 起草 SQL…',
 	'assist.title': 'SQL 起草助手',
 	'assist.open': 'AI 起草',

@@ -268,7 +268,9 @@
 								? [
 										'new-query',
 										'ask-ai',
-										...(isPostgres(connection.engine) ? (['schema-health'] as const) : []),
+										...(isPostgres(connection.engine) || connection.server?.product === 'mariadb'
+											? (['schema-health'] as const)
+											: []),
 										'run-sql-file',
 										'create-database',
 										'dump-database-data',
@@ -279,7 +281,9 @@
 								: [
 										'new-query',
 										'ask-ai',
-										...(isPostgres(connection.engine) ? (['schema-health'] as const) : []),
+										...(isPostgres(connection.engine) || connection.server?.product === 'mariadb'
+											? (['schema-health'] as const)
+											: []),
 										'run-sql-file',
 										'create-database',
 										'dump-database-data',
