@@ -359,6 +359,7 @@ export type ContextMenuAction =
 	| 'refresh-matview'
 	| 'schema-health'
 	| 'vector-template'
+	| 'replication-status'
 	| 'ask-ai';
 
 export interface CreateDatabasePrompt {

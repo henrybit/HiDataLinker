@@ -1025,6 +1025,7 @@ export const en = {
 		'Auto-compressed history (summary {summary} chars · recent {recent} chars).',
 	'menu.schemaHealth': 'Schema health check',
 	'menu.vectorTemplate': 'Vector distance query',
+	'menu.replicationStatus': 'Galera and GTID status',
 	'health.tabTitle': 'Health: {name}',
 	'health.title': 'Schema health check',
 	'health.running': 'Checking…',

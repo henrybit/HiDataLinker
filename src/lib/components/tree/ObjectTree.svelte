@@ -208,6 +208,9 @@
 						? [
 								'new-query',
 								'ask-ai',
+								...(connection.server?.product === 'mariadb'
+									? (['replication-status'] as const)
+									: []),
 								...(isPostgres(connection.engine) ? (['switch-database'] as const) : []),
 								'create-database',
 								'refresh',

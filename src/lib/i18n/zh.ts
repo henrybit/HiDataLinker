@@ -994,6 +994,7 @@ export const zh: Record<MessageKey, string> = {
 		'已自动压缩历史上下文（摘要 {summary} 字 · 近期 {recent} 字）。',
 	'menu.schemaHealth': 'Schema 体检',
 	'menu.vectorTemplate': '向量距离查询',
+	'menu.replicationStatus': 'Galera 与 GTID 状态',
 	'health.tabTitle': '{name} 体检',
 	'health.title': 'Schema 体检',
 	'health.running': '正在检查…',

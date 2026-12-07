@@ -3,6 +3,7 @@
 	import { t, schemaNounLabel } from '$lib/i18n/i18n.svelte';
 	import type { ContextMenuAction } from '$lib/api/types';
 	import { VECTOR_DISTANCE_TEMPLATE } from '$lib/sql/dialect';
+	import { replicationStatusSql } from '$lib/sql/mariadb-status';
 
 	const menu = $derived(workspace.contextMenu);
 
@@ -80,6 +81,17 @@
 					void workspace.openQuery(connectionId, schema, VECTOR_DISTANCE_TEMPLATE);
 				}
 				break;
+			case 'replication-status':
+				if (connectionId) {
+					const connection = workspace.connections.find((item) => item.id === connectionId);
+					void workspace.openQuery(
+						connectionId,
+						schema,
+						replicationStatusSql(connection?.server?.release, connection?.server?.galera === true),
+						{ autoRun: true, title: t('menu.replicationStatus') }
+					);
+				}
+				break;
 			case 'ask-ai':
 				if (connectionId) {
 					workspace.openAssist(connectionId, schema, {
@@ -151,6 +163,7 @@
 			'refresh-matview': 'menu.refreshMatview',
 			'schema-health': 'menu.schemaHealth',
 			'vector-template': 'menu.vectorTemplate',
+			'replication-status': 'menu.replicationStatus',
 			'ask-ai': 'menu.askAi'
 		};
 		return t(keys[action]);
