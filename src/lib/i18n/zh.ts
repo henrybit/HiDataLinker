@@ -1045,7 +1045,7 @@ export const zh: Record<MessageKey, string> = {
 		'通常是 CREATE INDEX CONCURRENTLY 中途失败留下的。查询不会使用它，但写入时仍要维护。建议重建或删除。',
 	'health.rule.unused_index.title': '未使用的索引',
 	'health.rule.unused_index.reason':
-		'统计期内从未被扫描，但每次写入都要维护。删除前请确认统计周期足够长，并检查备库上的使用情况。',
+		'统计期内这张表被读过，但这个索引从未被扫描，每次写入仍要维护它。删除前请确认统计周期足够长，并检查备库上的使用情况。',
 	'health.rule.rule_usage.title': '使用了规则（CREATE RULE）',
 	'health.rule.rule_usage.reason': '规则在查询执行前改写语句，行为常常出乎意料。建议改用触发器。',
 	'health.rule.table_inheritance.title': '使用了表继承',

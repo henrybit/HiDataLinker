@@ -392,10 +392,12 @@ async fn unused_indexes(client: &Object, schema: &str, out: &mut Findings) -> Ap
     let sql = format!(
         "SELECT s.indexrelname, s.relname, pg_size_pretty(pg_relation_size(s.indexrelid))
          FROM pg_stat_user_indexes s
+         JOIN pg_stat_user_tables t ON t.relid = s.relid
          JOIN pg_index x ON x.indexrelid = s.indexrelid
          JOIN pg_class c ON c.oid = s.relid
          JOIN pg_class i ON i.oid = s.indexrelid
          WHERE s.schemaname = $1 AND s.idx_scan = 0
+           AND (t.seq_scan + t.idx_scan) > 0
            AND x.indisvalid AND NOT x.indisunique AND NOT x.indisprimary
            AND i.relkind = 'i' AND NOT i.relispartition
            AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = s.indexrelid)

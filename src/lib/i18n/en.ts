@@ -1077,7 +1077,7 @@ export const en = {
 		'Usually left behind by a failed CREATE INDEX CONCURRENTLY. Queries never use it, but writes still maintain it. Rebuild or drop it.',
 	'health.rule.unused_index.title': 'Unused index',
 	'health.rule.unused_index.reason':
-		'It has not been scanned since statistics were collected, but every write maintains it. Before dropping it, make sure the statistics cover a long enough period and check usage on replicas.',
+		'The table has been read since statistics were collected, but this index has not been scanned. Every write still maintains it. Before dropping it, make sure the statistics cover a long enough period and check usage on replicas.',
 	'health.rule.rule_usage.title': 'Rule (CREATE RULE)',
 	'health.rule.rule_usage.reason':
 		'Rules rewrite queries before they run and often behave unexpectedly. Use triggers instead.',
