@@ -14,6 +14,11 @@ import { forgetAssistCatalog } from '$lib/assist/catalog';
 import type { AssistSeed } from '$lib/assist/context';
 import type { FieldCodecRule } from '$lib/sql/field-codec';
 import { pickSqlSavePath, sqlDumpFileName, writeSqlFile } from '$lib/save-sql-file';
+import {
+	materializedViewUniqueIndexSql,
+	postgresBool,
+	refreshMaterializedViewSql
+} from '$lib/sql/matview';
 import { connectStatus, forgetExpandedKeys } from '$lib/sessions';
 import type {
 	ConnectionListItem,
@@ -479,10 +484,16 @@ class WorkspaceStore {
 		this.status = t('status.refreshingMatview', { name: view });
 		try {
 			await afterPaint();
-			const target = qualifyIdent(item.engine, schema, view);
+			const probe = await api.executeSql(
+				connectionId,
+				materializedViewUniqueIndexSql(schema, view),
+				schema,
+				'structure'
+			);
+			const concurrent = postgresBool(probe.rows[0]?.[0]);
 			await api.executeSql(
 				connectionId,
-				`REFRESH MATERIALIZED VIEW ${target}`,
+				refreshMaterializedViewSql(schema, view, concurrent),
 				schema,
 				'structure'
 			);
