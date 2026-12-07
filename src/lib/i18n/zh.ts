@@ -368,7 +368,8 @@ export const zh: Record<MessageKey, string> = {
 	'plan.underestimated': '低估 ×{factor}',
 	'plan.overestimated': '高估 ×{factor}',
 	'plan.trigger': '触发器 {name}：调用 {calls} 次，{time}',
-	'plan.rolledBack': '语句已在事务中实际执行并回滚。',
+	'plan.rolledBack':
+		'语句已在事务中实际执行并回滚。序列取值等非事务副作用不会被撤销。',
 	'plan.summaryAnalyzed': '{count} 个节点，执行 {duration}',
 	'plan.summaryEstimate': '{count} 个节点，总代价 {cost}',
 

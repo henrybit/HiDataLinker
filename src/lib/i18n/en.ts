@@ -376,7 +376,8 @@ export const en = {
 	'plan.underestimated': 'Underestimated ×{factor}',
 	'plan.overestimated': 'Overestimated ×{factor}',
 	'plan.trigger': 'Trigger {name}: {calls} call(s), {time}',
-	'plan.rolledBack': 'The statement was executed inside a transaction and rolled back.',
+	'plan.rolledBack':
+		'The statement ran inside a transaction and was rolled back. Sequence advances and other non-transactional side effects are not undone.',
 	'plan.summaryAnalyzed': '{count} node(s), executed in {duration}',
 	'plan.summaryEstimate': '{count} node(s), total cost {cost}',
 

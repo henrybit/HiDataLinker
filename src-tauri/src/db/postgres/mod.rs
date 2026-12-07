@@ -734,11 +734,20 @@ impl DatabaseEngine for PostgresEngine {
             .query(&format!("EXPLAIN ({options}) {target}"), &[])
             .await;
         let duration_ms = started.elapsed().as_millis() as u64;
-        tx.rollback().await?;
-        let plan = rows?
-            .first()
-            .map(|row| row.get::<_, JsonText>(0).0)
-            .ok_or_else(|| AppError::msg("EXPLAIN returned no plan"))?;
+        // A failed EXPLAIN must surface the server error. Rolling back first
+        // would hide it when the rollback itself fails on an aborted transaction.
+        let rolled_back = tx.rollback().await;
+        let plan = match rows {
+            Ok(rows) => rows
+                .first()
+                .map(|row| row.get::<_, JsonText>(0).0)
+                .ok_or_else(|| AppError::msg("EXPLAIN returned no plan"))?,
+            Err(error) => {
+                let _ = rolled_back;
+                return Err(error.into());
+            }
+        };
+        rolled_back?;
         Ok(ExplainPlan {
             plan,
             analyzed: analyze,
