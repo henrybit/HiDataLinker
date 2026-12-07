@@ -2,6 +2,7 @@ use super::dump::{build_dump_script, rewrite_dump_schema_name, DumpDialect, Dump
 use super::engine::{DatabaseEngine, LiveEngine};
 use super::ident::{quote_ident, quote_ident_mssql, quote_ident_pg, validate_ident};
 use crate::error::{AppError, AppResult};
+use super::mysql::{mariadb_only_clause, skip_on_mysql};
 use crate::models::{EngineKind, MigrateProgressEvent, MigrateResult};
 use tauri::{AppHandle, Emitter};
 
@@ -334,6 +335,10 @@ async fn execute_script(
         format!("Executing {total} statement(s) on target"),
     );
 
+    let target_is_mysql = target
+        .cached_server_identity()
+        .is_some_and(|identity| identity.product != "mariadb");
+
     for (index, statement) in script.statements.iter().enumerate() {
         let current = (index + 1) as u32;
         progress.emit(
@@ -349,6 +354,26 @@ async fn execute_script(
         let sql = statement.sql.trim();
         if sql.is_empty() {
             continue;
+        }
+
+        if target_is_mysql {
+            if let Some(feature) = mariadb_only_clause(sql) {
+                progress.emit(
+                    "execute",
+                    "warning",
+                    statement.object_kind,
+                    statement.object_name.as_deref(),
+                    current,
+                    total,
+                    format!(
+                        "MySQL cannot run {feature}: {}",
+                        statement.label
+                    ),
+                );
+                if skip_on_mysql(sql) {
+                    continue;
+                }
+            }
         }
 
         // Each execute_sql() borrows a pooled connection. A standalone USE

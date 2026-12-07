@@ -2,8 +2,9 @@ mod identity;
 mod values;
 
 use identity::{parse_server_identity, table_period_flags};
+pub(crate) use identity::{mariadb_only_clause, skip_on_mysql};
 
-use super::dump::{build_dump, build_table_data_dump, DumpDialect};
+use super::dump::{build_dump, build_table_data_dump, DumpDialect, DumpExtras, DumpStatement};
 use super::engine::DatabaseEngine;
 use super::ident::{
     create_mysql_database_sql, drop_mysql_database_sql, qualify, quote_ident, validate_ident,
@@ -243,6 +244,49 @@ impl DatabaseEngine for MySqlEngine {
             annotate_table_periods(&mut conn, schema, &mut tables).await;
         }
         Ok(tables)
+    }
+
+    async fn dump_extras(&self, schema: &str) -> AppResult<DumpExtras> {
+        if !self
+            .cached_identity()
+            .is_some_and(|identity| identity.sequences)
+        {
+            return Ok(DumpExtras::default());
+        }
+        let mut extras = DumpExtras::default();
+        for sequence in self
+            .list_schema_objects(schema, ObjectKind::Sequence)
+            .await?
+        {
+            if let Ok(ddl) = self
+                .get_ddl(schema, ObjectKind::Sequence, &sequence.name)
+                .await
+            {
+                extras.prelude.push(dump_object(
+                    "sequence",
+                    &sequence.name,
+                    &format!("Create sequence {}", sequence.name),
+                    &ddl,
+                ));
+            }
+        }
+        for aggregate in self
+            .list_schema_objects(schema, ObjectKind::Function)
+            .await?
+        {
+            if let Ok(ddl) = self
+                .get_ddl(schema, ObjectKind::Function, &aggregate.name)
+                .await
+            {
+                extras.finale.push(dump_object(
+                    "aggregate",
+                    &aggregate.name,
+                    &format!("Create aggregate {}", aggregate.name),
+                    &ddl,
+                ));
+            }
+        }
+        Ok(extras)
     }
 
     async fn list_views(&self, schema: &str) -> AppResult<Vec<ViewInfo>> {
@@ -749,6 +793,15 @@ fn extract_ddl(row: &Row) -> AppResult<String> {
         }
     }
     Err(AppError::msg("unable to read CREATE statement"))
+}
+
+fn dump_object(kind: &'static str, name: &str, label: &str, ddl: &str) -> DumpStatement {
+    DumpStatement {
+        object_kind: Some(kind),
+        object_name: Some(name.to_string()),
+        label: label.to_string(),
+        sql: ddl.trim_end().trim_end_matches(';').to_string(),
+    }
 }
 
 async fn annotate_table_periods(conn: &mut Conn, schema: &str, tables: &mut [TableInfo]) {

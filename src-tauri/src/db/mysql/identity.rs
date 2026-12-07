@@ -108,6 +108,40 @@ pub fn table_period_flags(ddl: &str) -> (bool, bool) {
     (system, application)
 }
 
+/// MariaDB-only clause in a dump statement. `None` when MySQL can run it.
+pub fn mariadb_only_clause(sql: &str) -> Option<&'static str> {
+    let upper = sql.to_ascii_uppercase();
+    let tokens = upper.split_whitespace().collect::<Vec<_>>();
+    if tokens.len() >= 2 && tokens[0] == "CREATE" && tokens[1] == "SEQUENCE" {
+        return Some("SEQUENCE");
+    }
+    if tokens.len() >= 2 && tokens[0] == "ALTER" && tokens[1] == "SEQUENCE" {
+        return Some("SEQUENCE");
+    }
+    if tokens.len() >= 2 && tokens[0] == "CREATE" && tokens[1] == "AGGREGATE" {
+        return Some("AGGREGATE");
+    }
+    if upper.contains("SYSTEM VERSIONING") || upper.contains("PERIOD FOR SYSTEM_TIME") {
+        return Some("SYSTEM VERSIONING");
+    }
+    if upper.contains("PERIOD FOR") {
+        return Some("PERIOD");
+    }
+    if upper.contains(" VECTOR(") || upper.contains("\nVECTOR(") || upper.contains("\tVECTOR(") {
+        return Some("VECTOR");
+    }
+    None
+}
+
+/// Whole-object statements MySQL cannot execute. Table DDL is left intact so
+/// the warning still names the table; stripping clauses would leave invalid SQL.
+pub fn skip_on_mysql(sql: &str) -> bool {
+    matches!(
+        mariadb_only_clause(sql),
+        Some("SEQUENCE" | "AGGREGATE")
+    )
+}
+
 pub fn notable_storage_engine(engine: &str) -> bool {
     matches!(
         engine.trim().to_ascii_lowercase().as_str(),
@@ -193,6 +227,35 @@ mod tests {
         assert!(system_only);
         assert!(!application_only);
         assert_eq!(table_period_flags("CREATE TABLE t (id INT)"), (false, false));
+    }
+
+    #[test]
+    fn mysql_target_flags_mariadb_only_sql() {
+        assert_eq!(
+            mariadb_only_clause("CREATE SEQUENCE `shop`.`ids`"),
+            Some("SEQUENCE")
+        );
+        assert_eq!(
+            mariadb_only_clause("CREATE AGGREGATE FUNCTION `shop`.`median`"),
+            Some("AGGREGATE")
+        );
+        assert_eq!(
+            mariadb_only_clause("CREATE TABLE t (id INT) WITH SYSTEM VERSIONING"),
+            Some("SYSTEM VERSIONING")
+        );
+        assert_eq!(
+            mariadb_only_clause("CREATE TABLE t (a DATE, b DATE, PERIOD FOR valid(a, b))"),
+            Some("PERIOD")
+        );
+        assert_eq!(
+            mariadb_only_clause("CREATE TABLE t (embedding VECTOR(4))"),
+            Some("VECTOR")
+        );
+        assert_eq!(mariadb_only_clause("CREATE TABLE t (id INT)"), None);
+        assert!(skip_on_mysql("CREATE SEQUENCE s"));
+        assert!(!skip_on_mysql(
+            "CREATE TABLE t (id INT) WITH SYSTEM VERSIONING"
+        ));
     }
 
     #[test]
