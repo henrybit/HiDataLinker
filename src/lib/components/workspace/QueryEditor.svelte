@@ -4,9 +4,10 @@
 	import type { QueryLogEntry } from '$lib/api/types';
 	import { formatDuration, formatNumber } from '$lib/format';
 	import { afterPaint } from '$lib/runtime/jobs';
-	import { isOracle, isPostgres } from '$lib/engine';
+	import { isOracle, isPostgres, serverCapability } from '$lib/engine';
 	import { buildExplainSql, explainTarget } from '$lib/sql/explain';
 	import { formatSql } from '$lib/sql/format';
+	import { parseMariaPlan } from '$lib/sql/maria-plan';
 	import { parsePgPlan, type ParsedPlan } from '$lib/sql/pg-plan';
 	import { workspace } from '$lib/stores/workspace.svelte';
 	import {
@@ -79,6 +80,7 @@
 	let codecFailed = $state(0);
 	const connection = $derived(workspace.connections.find((item) => item.id === connectionId));
 	const postgres = $derived(isPostgres(connection?.engine));
+	const mariaPlan = $derived(serverCapability(connection, 'analyzeJson'));
 	const schemaHint = $derived(
 		schema
 			? isOracle(connection?.engine)
@@ -376,8 +378,8 @@
 
 	async function explainStatement(sqlText: string, withAnalyze: boolean) {
 		await guarded(sqlText, withAnalyze ? 'run' : 'explain', async (detail) => {
-			if (postgres) {
-				await explainPostgres(sqlText, withAnalyze, detail);
+			if (postgres || mariaPlan) {
+				await explainStructured(sqlText, withAnalyze, detail, mariaPlan);
 				return;
 			}
 			const explainSql = buildExplainSql(sqlText, connection?.engine);
@@ -386,7 +388,12 @@
 		});
 	}
 
-	async function explainPostgres(sqlText: string, withAnalyze: boolean, detail: string | null) {
+	async function explainStructured(
+		sqlText: string,
+		withAnalyze: boolean,
+		detail: string | null,
+		maria: boolean
+	) {
 		const target = explainTarget(sqlText);
 		if (!target) return;
 		running = true;
@@ -411,7 +418,7 @@
 				'editor',
 				detail
 			);
-			const parsed = parsePgPlan(response.plan);
+			const parsed = maria ? parseMariaPlan(response.plan) : parsePgPlan(response.plan);
 			plan = { parsed, raw: response.plan };
 			const summary = parsed.analyzed
 				? t('plan.summaryAnalyzed', {
@@ -546,7 +553,11 @@
 				</div>
 			{:else if plan}
 				<div class="message">
-					{plan.parsed.analyzed ? 'EXPLAIN ANALYZE' : 'EXPLAIN'} · {t('plan.nodes', {
+					{plan.parsed.analyzed
+						? mariaPlan
+							? 'ANALYZE FORMAT=JSON'
+							: 'EXPLAIN ANALYZE'
+						: 'EXPLAIN'} · {t('plan.nodes', {
 						count: plan.parsed.nodes.length
 					})}
 				</div>

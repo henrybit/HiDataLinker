@@ -13,7 +13,8 @@ use super::sql::{apply_default_query_limit, SqlDialect, DEFAULT_QUERY_ROW_LIMIT}
 use crate::error::{AppError, AppResult};
 use crate::models::{
     CharsetCatalog, CharsetInfo, CollationInfo, ColumnInfo, ConnectionProfile, DatabaseInfo,
-    IndexInfo, ObjectKind, QueryResult, RoutineInfo, SchemaObjectInfo, ServerIdentity, TableInfo,
+    ExplainPlan, IndexInfo, ObjectKind, QueryResult, RoutineInfo, SchemaObjectInfo, ServerIdentity,
+    TableInfo,
     TestConnectionRequest, TriggerInfo, ViewInfo,
 };
 use async_trait::async_trait;
@@ -713,6 +714,95 @@ impl DatabaseEngine for MySqlEngine {
             truncated,
             statement_kind: statement_kind(sql).to_string(),
             messages,
+        })
+    }
+
+    async fn explain_plan(
+        &self,
+        schema: Option<&str>,
+        sql: &str,
+        analyze: bool,
+    ) -> AppResult<ExplainPlan> {
+        let enabled = self
+            .cached_identity()
+            .is_some_and(|identity| identity.analyze_json);
+        if !enabled {
+            return Err(AppError::msg(
+                "structured execution plans are only supported for PostgreSQL",
+            ));
+        }
+        let target = sql
+            .trim()
+            .trim_end_matches(|c: char| c == ';' || c.is_whitespace());
+        if target.is_empty() {
+            return Err(AppError::msg("SQL is empty"));
+        }
+        if target.contains(';') {
+            return Err(AppError::msg("explain one statement at a time"));
+        }
+        if analyze && !matches!(statement_kind(target), "query" | "insert" | "update" | "delete")
+        {
+            return Err(AppError::msg(
+                "ANALYZE runs the statement, so only SELECT, INSERT, UPDATE, and DELETE are allowed",
+            ));
+        }
+
+        let mut conn = self.conn().await?;
+        if let Some(schema) = schema {
+            validate_ident(schema)?;
+            conn.query_drop(format!("USE {}", quote_ident(schema)))
+                .await?;
+        }
+        if analyze {
+            conn.query_drop("START TRANSACTION").await?;
+        }
+        let prefix = if analyze {
+            "ANALYZE FORMAT=JSON"
+        } else {
+            "EXPLAIN FORMAT=JSON"
+        };
+        let started = Instant::now();
+        let queried = conn.query_iter(format!("{prefix} {target}")).await;
+        let duration_ms = started.elapsed().as_millis() as u64;
+        let plan = match queried {
+            Ok(mut result) => {
+                let mut text = String::new();
+                match result.next().await {
+                    Ok(Some(row)) => {
+                        text = row_to_strings(&row)
+                            .into_iter()
+                            .flatten()
+                            .next()
+                            .unwrap_or_default();
+                    }
+                    Ok(None) => {}
+                    Err(error) => {
+                        if analyze {
+                            let _ = conn.query_drop("ROLLBACK").await;
+                        }
+                        return Err(error.into());
+                    }
+                }
+                let _ = result.drop_result().await;
+                text
+            }
+            Err(error) => {
+                if analyze {
+                    let _ = conn.query_drop("ROLLBACK").await;
+                }
+                return Err(error.into());
+            }
+        };
+        if analyze {
+            conn.query_drop("ROLLBACK").await?;
+        }
+        if plan.trim().is_empty() {
+            return Err(AppError::msg("EXPLAIN returned no plan"));
+        }
+        Ok(ExplainPlan {
+            plan,
+            analyzed: analyze,
+            duration_ms,
         })
     }
 
