@@ -10,6 +10,7 @@ import {
 	readQuerySqlCache,
 	writeQuerySqlCache
 } from '$lib/query-sql-cache';
+import { forgetAssistCatalog } from '$lib/assist/catalog';
 import type { AssistSeed } from '$lib/assist/context';
 import type { FieldCodecRule } from '$lib/sql/field-codec';
 import { pickSqlSavePath, sqlDumpFileName, writeSqlFile } from '$lib/save-sql-file';
@@ -638,6 +639,9 @@ class WorkspaceStore {
 	}
 
 	private forgetSession(id: string) {
+		// The assistant keeps a 10-minute catalog. After a database switch it would
+		// still describe the previous database's tables.
+		forgetAssistCatalog(id);
 		if (this.schema[id]) {
 			delete this.schema[id];
 			this.schema = { ...this.schema };
