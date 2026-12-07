@@ -147,6 +147,14 @@ impl LiveEngine {
         self.kind
     }
 
+    /// Identity probed at connect time. None until a MySQL-protocol ping succeeds.
+    pub fn cached_server_identity(&self) -> Option<crate::models::ServerIdentity> {
+        match &self.driver {
+            EngineDriver::MySql(engine) => engine.cached_identity(),
+            _ => None,
+        }
+    }
+
     pub async fn test(request: &TestConnectionRequest) -> AppResult<()> {
         match request.engine_kind()? {
             EngineKind::MySql | EngineKind::MariaDb => MySqlEngine::test(request).await,

@@ -1,4 +1,7 @@
+mod identity;
 mod values;
+
+use identity::parse_server_identity;
 
 use super::dump::{build_dump, build_table_data_dump, DumpDialect};
 use super::engine::DatabaseEngine;
@@ -9,14 +12,15 @@ use super::sql::{apply_default_query_limit, SqlDialect, DEFAULT_QUERY_ROW_LIMIT}
 use crate::error::{AppError, AppResult};
 use crate::models::{
     CharsetCatalog, CharsetInfo, CollationInfo, ColumnInfo, ConnectionProfile, DatabaseInfo,
-    IndexInfo, ObjectKind, QueryResult, RoutineInfo, TableInfo, TestConnectionRequest, TriggerInfo,
-    ViewInfo,
+    IndexInfo, ObjectKind, QueryResult, RoutineInfo, ServerIdentity, TableInfo, TestConnectionRequest,
+    TriggerInfo, ViewInfo,
 };
 use async_trait::async_trait;
 use mysql_async::prelude::*;
 use mysql_async::{Conn, OptsBuilder, Pool, PoolConstraints, PoolOpts, Row, SslOpts};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use values::{row_to_strings, statement_kind, value_to_display};
 
@@ -26,13 +30,35 @@ const MAX_RESULT_ROWS: usize = 5_000;
 #[derive(Clone)]
 pub struct MySqlEngine {
     pool: Pool,
+    identity: Arc<Mutex<Option<ServerIdentity>>>,
 }
 
 impl MySqlEngine {
     pub fn from_profile(profile: &ConnectionProfile) -> AppResult<Self> {
         Ok(Self {
             pool: Pool::new(opts_from_profile(profile)?),
+            identity: Arc::new(Mutex::new(None)),
         })
+    }
+
+    pub fn cached_identity(&self) -> Option<ServerIdentity> {
+        self.identity
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone()
+    }
+
+    async fn remember_identity(&self, conn: &mut Conn) {
+        if self.cached_identity().is_some() {
+            return;
+        }
+        let Ok(identity) = load_identity(conn).await else {
+            return;
+        };
+        *self
+            .identity
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = Some(identity);
     }
 
     pub async fn test(request: &TestConnectionRequest) -> AppResult<()> {
@@ -54,6 +80,7 @@ impl DatabaseEngine for MySqlEngine {
     async fn ping(&self) -> AppResult<()> {
         let mut conn = self.conn().await?;
         conn.ping().await?;
+        self.remember_identity(&mut conn).await;
         Ok(())
     }
 
@@ -658,6 +685,30 @@ fn extract_ddl(row: &Row) -> AppResult<String> {
         }
     }
     Err(AppError::msg("unable to read CREATE statement"))
+}
+
+async fn load_identity(conn: &mut Conn) -> AppResult<ServerIdentity> {
+    let row: Option<(String, Option<String>)> = conn
+        .query_first("SELECT VERSION(), @@version_comment")
+        .await?;
+    let (version, comment) = row.unwrap_or_else(|| (String::new(), None));
+    let mut identity = parse_server_identity(&version, comment.as_deref().unwrap_or(""));
+    identity.galera = probe_flag(conn, "SHOW GLOBAL STATUS LIKE 'wsrep_on'").await;
+    identity.oracle_mode = probe_oracle_mode(conn).await;
+    Ok(identity)
+}
+
+async fn probe_flag(conn: &mut Conn, sql: &str) -> bool {
+    let rows: Vec<(String, String)> = conn.query(sql).await.unwrap_or_default();
+    rows.into_iter()
+        .any(|(_, value)| value.eq_ignore_ascii_case("on") || value.eq_ignore_ascii_case("yes"))
+}
+
+async fn probe_oracle_mode(conn: &mut Conn) -> bool {
+    let mode: Option<String> = conn.query_first("SELECT @@sql_mode").await.unwrap_or(None);
+    mode.unwrap_or_default()
+        .split(',')
+        .any(|item| item.trim().eq_ignore_ascii_case("ORACLE"))
 }
 
 async fn append_mysql_warnings(

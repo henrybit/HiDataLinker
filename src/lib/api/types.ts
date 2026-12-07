@@ -41,6 +41,21 @@ export interface ConnectionProfile {
 	savePassword: boolean;
 }
 
+/** Live MySQL-protocol server. Capability flags follow the server, not the dialog. */
+export interface ServerIdentity {
+	product: 'mariadb' | 'mysql' | 'other' | string;
+	version: string;
+	versionComment: string;
+	release: string;
+	sequences: boolean;
+	systemVersioning: boolean;
+	vector: boolean;
+	analyzeJson: boolean;
+	globalPriv: boolean;
+	galera: boolean;
+	oracleMode: boolean;
+}
+
 export interface ConnectionListItem {
 	id: string;
 	name: string;
@@ -61,6 +76,8 @@ export interface ConnectionListItem {
 	connected: boolean;
 	/** Database the live session uses; may differ from `database` after a switch. */
 	activeDatabase?: string | null;
+	/** Present after a MySQL-protocol session has probed `VERSION()`. */
+	server?: ServerIdentity | null;
 }
 
 export interface ConnectResult {

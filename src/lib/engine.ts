@@ -23,6 +23,47 @@ export function engineLabel(value: string | undefined | null): string {
 	return ENGINE_PRESETS[normalizeEngine(value)].name;
 }
 
+export type ServerProduct = 'mariadb' | 'mysql' | 'other' | string;
+
+/** Label from the probed server. Falls back to the saved connection type. */
+export function sessionEngineLabel(connection: {
+	engine: string;
+	server?: { product: ServerProduct; release?: string } | null;
+}): string {
+	const server = connection.server;
+	if (server?.product === 'mariadb') {
+		return server.release ? `MariaDB ${server.release}` : 'MariaDB';
+	}
+	if (server?.product === 'mysql') {
+		return server.release ? `MySQL ${server.release}` : 'MySQL';
+	}
+	return engineLabel(connection.engine);
+}
+
+export function serverCapability(
+	connection: {
+		server?: {
+			sequences?: boolean;
+			systemVersioning?: boolean;
+			vector?: boolean;
+			analyzeJson?: boolean;
+			globalPriv?: boolean;
+			galera?: boolean;
+			oracleMode?: boolean;
+		} | null;
+	} | null | undefined,
+	flag:
+		| 'sequences'
+		| 'systemVersioning'
+		| 'vector'
+		| 'analyzeJson'
+		| 'globalPriv'
+		| 'galera'
+		| 'oracleMode'
+): boolean {
+	return connection?.server?.[flag] === true;
+}
+
 export function isMysqlFamily(value: string | undefined | null): boolean {
 	const engine = normalizeEngine(value);
 	return engine === 'mysql' || engine === 'mariadb';

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	engineLabel,
 	normalizeEngine,
+	serverCapability,
+	sessionEngineLabel,
 	qualifyIdent,
 	quoteIdent,
 	quoteLiteral,
@@ -24,6 +26,30 @@ describe('engine helpers', () => {
 		expect(schemaNoun('pgsql')).toBe('Schema');
 		expect(schemaNoun('mssql')).toBe('Database');
 		expect(schemaNoun('oracle')).toBe('Schema');
+	});
+
+	it('labels a session from the probed server', () => {
+		expect(sessionEngineLabel({ engine: 'mysql' })).toBe('MySQL');
+		expect(
+			sessionEngineLabel({
+				engine: 'mysql',
+				server: { product: 'mariadb', release: '11.4.2' }
+			})
+		).toBe('MariaDB 11.4.2');
+		expect(
+			sessionEngineLabel({
+				engine: 'mariadb',
+				server: { product: 'mysql', release: '8.0.36' }
+			})
+		).toBe('MySQL 8.0.36');
+		expect(
+			serverCapability(
+				{ server: { sequences: true, vector: false } },
+				'sequences'
+			)
+		).toBe(true);
+		expect(serverCapability({ server: { sequences: true } }, 'vector')).toBe(false);
+		expect(serverCapability(null, 'sequences')).toBe(false);
 	});
 
 	it('quotes identifiers per dialect', () => {

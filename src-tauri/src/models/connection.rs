@@ -101,6 +101,27 @@ impl ConnectionProfile {
     }
 }
 
+/// Live MySQL-protocol server, detected from `VERSION()` rather than the dialog.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerIdentity {
+    /// `mariadb`, `mysql`, or `other`.
+    pub product: String,
+    /// Raw `VERSION()` string.
+    pub version: String,
+    pub version_comment: String,
+    /// `major.minor.patch` used for capability thresholds. Empty when unknown.
+    pub release: String,
+    pub sequences: bool,
+    pub system_versioning: bool,
+    pub vector: bool,
+    pub analyze_json: bool,
+    pub global_priv: bool,
+    pub galera: bool,
+    /// `@@sql_mode` contains `ORACLE`.
+    pub oracle_mode: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConnectionListItem {
@@ -109,6 +130,9 @@ pub struct ConnectionListItem {
     pub connected: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_database: Option<String>,
+    /// Filled for a connected MySQL-protocol session after the identity probe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<ServerIdentity>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

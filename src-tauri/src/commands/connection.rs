@@ -13,10 +13,15 @@ pub async fn list_connections(state: State<'_, AppState>) -> AppResult<Vec<Conne
         .map(|profile| {
             let connected = state.is_connected(&profile.id);
             let active_database = state.active_database(&profile.id);
+            let server = state
+                .engine(&profile.id)
+                .ok()
+                .and_then(|engine| engine.cached_server_identity());
             ConnectionListItem {
                 profile,
                 connected,
                 active_database,
+                server,
             }
         })
         .collect())

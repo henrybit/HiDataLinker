@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { workspace } from '$lib/stores/workspace.svelte';
-	import { engineLabel } from '$lib/engine';
+	import { sessionEngineLabel } from '$lib/engine';
 	import { MAX_OPEN_SESSIONS } from '$lib/sessions';
 	import { t } from '$lib/i18n/i18n.svelte';
 
@@ -19,7 +19,7 @@
 		{:else}
 			{t('status.openSessions', { open: openCount, max: MAX_OPEN_SESSIONS })}
 			{#if active}
-				· {engineLabel(active.engine)}
+				· {sessionEngineLabel(active)}
 			{/if}
 		{/if}
 	</span>

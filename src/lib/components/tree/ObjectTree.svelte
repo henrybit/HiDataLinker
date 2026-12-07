@@ -26,7 +26,7 @@
 		schemaObjectFolders,
 		schemaObjectsKey
 	} from '$lib/stores/workspace.svelte';
-	import { engineLabel, isPostgres, isSchemaScoped } from '$lib/engine';
+	import { isPostgres, isSchemaScoped, sessionEngineLabel } from '$lib/engine';
 	import type { FolderKind, ObjectKind, TableInfo } from '$lib/api/types';
 	import { t } from '$lib/i18n/i18n.svelte';
 
@@ -220,7 +220,9 @@
 					>{connection.activeDatabase}</span
 				>
 			{/if}
-			<span class="engine-badge">{engineLabel(connection.engine)}</span>
+			<span class="engine-badge" title={connection.server?.versionComment || undefined}
+				>{sessionEngineLabel(connection)}</span
+			>
 		</div>
 		{#if connOpen && connection.connected}
 			{#each workspace.schema[connection.id]?.databases ?? [] as database (database.name)}
