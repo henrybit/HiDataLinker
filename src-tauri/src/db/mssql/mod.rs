@@ -278,6 +278,8 @@ impl DatabaseEngine for SqlServerEngine {
                     data_length: parse_u64(cell_to_string(&row, 5)),
                     comment: cell_to_string(&row, 6).unwrap_or_default(),
                     parent: None,
+                    system_versioned: false,
+                    application_period: false,
                 })
             })
             .collect())

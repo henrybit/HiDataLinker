@@ -45,6 +45,12 @@ pub struct TableInfo {
     /// Parent table when this table is a partition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// MariaDB `WITH SYSTEM VERSIONING`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub system_versioned: bool,
+    /// MariaDB application-time `PERIOD FOR`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub application_period: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

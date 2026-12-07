@@ -239,6 +239,8 @@ impl DatabaseEngine for PostgresEngine {
                 created_at: None,
                 updated_at: None,
                 parent: row.get(5),
+                system_versioned: false,
+                application_period: false,
             })
             .collect())
     }

@@ -12,8 +12,8 @@ export type ObjectKind =
 	| 'extension'
 	| 'policy';
 
-/** PostgreSQL-only folders listed through `listSchemaObjects`. */
-export type SchemaObjectFolder = 'sequences' | 'types' | 'extensions' | 'policies';
+/** Extra folders listed through `listSchemaObjects`. */
+export type SchemaObjectFolder = 'sequences' | 'types' | 'extensions' | 'policies' | 'aggregates';
 
 export type FolderKind =
 	'tables' | 'views' | 'indexes' | 'triggers' | 'functions' | SchemaObjectFolder;
@@ -134,6 +134,10 @@ export interface TableInfo {
 	updatedAt?: string | null;
 	/** Parent table when this table is a partition (PostgreSQL). */
 	parent?: string | null;
+	/** MariaDB `WITH SYSTEM VERSIONING`. */
+	systemVersioned?: boolean;
+	/** MariaDB application-time `PERIOD FOR`. */
+	applicationPeriod?: boolean;
 }
 
 export type HealthSeverity = 'error' | 'warning' | 'info';

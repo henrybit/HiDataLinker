@@ -359,6 +359,8 @@ impl DatabaseEngine for OracleEngine {
                 created_at: None,
                 updated_at: None,
                 parent: None,
+                system_versioned: false,
+                application_period: false,
             });
         }
         Ok(tables)

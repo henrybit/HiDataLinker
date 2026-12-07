@@ -491,6 +491,14 @@ button {
 	color: var(--text-muted);
 }
 
+.object-label {
+	margin-left: 4px;
+	flex: none;
+	font-size: 10px;
+	line-height: 14px;
+	color: var(--text-muted);
+}
+
 .engine-badge {
 	margin-left: auto;
 	flex: none;

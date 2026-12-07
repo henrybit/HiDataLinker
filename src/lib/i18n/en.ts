@@ -47,6 +47,8 @@ export const en = {
 	'tree.schema': 'Schema',
 	'tree.database': 'Database',
 	'tree.materializedView': 'Materialized view',
+	'tree.systemVersioned': 'system versioned',
+	'tree.applicationPeriod': 'application period',
 
 	'folder.tables': 'Tables',
 	'folder.views': 'Views',
@@ -54,6 +56,7 @@ export const en = {
 	'folder.triggers': 'Triggers',
 	'folder.functions': 'Functions',
 	'folder.sequences': 'Sequences',
+	'folder.aggregates': 'Aggregates',
 	'folder.types': 'Types',
 	'folder.extensions': 'Extensions',
 	'folder.policies': 'Policies',

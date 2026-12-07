@@ -23,17 +23,29 @@
 		folderLabel,
 		folderToKind,
 		isSchemaObjectFolder,
+		mariaObjectFolders,
 		schemaObjectFolders,
 		schemaObjectsKey
 	} from '$lib/stores/workspace.svelte';
-	import { isPostgres, isSchemaScoped, sessionEngineLabel } from '$lib/engine';
+	import {
+		isPostgres,
+		isSchemaScoped,
+		notableStorageEngine,
+		serverCapability,
+		sessionEngineLabel
+	} from '$lib/engine';
+	import type { ConnectionListItem } from '$lib/api/types';
 	import type { FolderKind, ObjectKind, TableInfo } from '$lib/api/types';
 	import { t } from '$lib/i18n/i18n.svelte';
 
 	const baseFolders: FolderKind[] = ['tables', 'views', 'indexes', 'triggers', 'functions'];
 
-	function foldersFor(engine: string): FolderKind[] {
-		return isPostgres(engine) ? [...baseFolders, ...schemaObjectFolders] : baseFolders;
+	function foldersFor(connection: ConnectionListItem): FolderKind[] {
+		const folders: FolderKind[] = isPostgres(connection.engine)
+			? [...baseFolders, ...schemaObjectFolders]
+			: [...baseFolders];
+		if (serverCapability(connection, 'sequences')) folders.push(...mariaObjectFolders);
+		return folders;
 	}
 
 	interface TreeObject {
@@ -42,6 +54,9 @@
 		kind: ObjectKind;
 		depth: number;
 		materialized?: boolean;
+		engine?: string | null;
+		systemVersioned?: boolean;
+		applicationPeriod?: boolean;
 	}
 
 	/** Lists partitions right after their parent, one level deeper. */
@@ -58,7 +73,15 @@
 		}
 		const out: TreeObject[] = [];
 		const visit = (table: TableInfo, depth: number) => {
-			out.push({ key: table.name, name: table.name, kind: 'table', depth });
+			out.push({
+				key: table.name,
+				name: table.name,
+				kind: 'table',
+				depth,
+				engine: notableStorageEngine(table.engine),
+				systemVersioned: table.systemVersioned,
+				applicationPeriod: table.applicationPeriod
+			});
 			for (const child of children.get(table.name) ?? []) visit(child, depth + 1);
 		};
 		for (const table of roots) visit(table, 0);
@@ -134,6 +157,8 @@
 				return SquareFunction;
 			case 'sequences':
 				return ListOrdered;
+			case 'aggregates':
+				return SquareFunction;
 			case 'types':
 				return Hash;
 			case 'extensions':
@@ -286,7 +311,7 @@
 					>
 				</div>
 				{#if dbOpen}
-					{#each foldersFor(connection.engine) as folder (folder)}
+					{#each foldersFor(connection) as folder (folder)}
 						{@const folderKey = `folder:${connection.id}:${database.name}:${folder}`}
 						{@const folderOpen = workspace.expanded.has(folderKey)}
 						{@const Icon = folderIcon(folder, folderOpen)}
@@ -398,6 +423,15 @@
 										<span class="object-tag" title={t('tree.materializedView')}
 											><Blocks size={11} /></span
 										>
+									{/if}
+									{#if object.engine}
+										<span class="object-label">{object.engine}</span>
+									{/if}
+									{#if object.systemVersioned}
+										<span class="object-label">{t('tree.systemVersioned')}</span>
+									{/if}
+									{#if object.applicationPeriod}
+										<span class="object-label">{t('tree.applicationPeriod')}</span>
 									{/if}
 								</div>
 							{/each}

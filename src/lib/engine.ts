@@ -64,6 +64,15 @@ export function serverCapability(
 	return connection?.server?.[flag] === true;
 }
 
+const NOTABLE_STORAGE_ENGINES = new Set(['aria', 'columnstore', 'spider', 'connect', 's3']);
+
+/** MariaDB engines worth a tree badge. InnoDB and MyISAM stay unlabeled. */
+export function notableStorageEngine(engine: string | null | undefined): string | null {
+	const name = engine?.trim() ?? '';
+	if (!name || !NOTABLE_STORAGE_ENGINES.has(name.toLowerCase())) return null;
+	return name;
+}
+
 export function isMysqlFamily(value: string | undefined | null): boolean {
 	const engine = normalizeEngine(value);
 	return engine === 'mysql' || engine === 'mariadb';

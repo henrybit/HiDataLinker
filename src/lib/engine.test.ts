@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	engineLabel,
 	normalizeEngine,
+	notableStorageEngine,
 	serverCapability,
 	sessionEngineLabel,
 	qualifyIdent,
@@ -50,6 +51,8 @@ describe('engine helpers', () => {
 		).toBe(true);
 		expect(serverCapability({ server: { sequences: true } }, 'vector')).toBe(false);
 		expect(serverCapability(null, 'sequences')).toBe(false);
+		expect(notableStorageEngine('Aria')).toBe('Aria');
+		expect(notableStorageEngine('InnoDB')).toBeNull();
 	});
 
 	it('quotes identifiers per dialect', () => {

@@ -96,6 +96,25 @@ fn format_release((major, minor, patch): (u32, u32, u32)) -> String {
     format!("{major}.{minor}.{patch}")
 }
 
+/// Marks from `SHOW CREATE TABLE`. System versioning and an application-time
+/// period can both be present.
+pub fn table_period_flags(ddl: &str) -> (bool, bool) {
+    let upper = ddl.to_ascii_uppercase();
+    let system = upper.contains("SYSTEM VERSIONING") || upper.contains("PERIOD FOR SYSTEM_TIME");
+    let application = upper.match_indices("PERIOD FOR").any(|(index, _)| {
+        let rest = upper[index + "PERIOD FOR".len()..].trim_start();
+        !rest.starts_with("SYSTEM_TIME")
+    });
+    (system, application)
+}
+
+pub fn notable_storage_engine(engine: &str) -> bool {
+    matches!(
+        engine.trim().to_ascii_lowercase().as_str(),
+        "aria" | "columnstore" | "spider" | "connect" | "s3"
+    )
+}
+
 fn release_at_least(release: &str, major: u32, minor: u32, patch: u32) -> bool {
     let mut parts = release.split('.');
     let left = (
@@ -157,6 +176,34 @@ mod tests {
         assert!(!identity.vector);
         assert!(!identity.analyze_json);
         assert!(!identity.global_priv);
+    }
+
+    #[test]
+    fn period_flags_read_system_and_application_time() {
+        let (system, application) = table_period_flags(
+            "CREATE TABLE t (id INT, start TIMESTAMP(6) GENERATED ALWAYS AS ROW START,\n\
+             end TIMESTAMP(6) GENERATED ALWAYS AS ROW END, PERIOD FOR SYSTEM_TIME(start, end),\n\
+             valid_from DATE, valid_to DATE, PERIOD FOR valid(valid_from, valid_to)\n\
+             ) WITH SYSTEM VERSIONING",
+        );
+        assert!(system);
+        assert!(application);
+        let (system_only, application_only) =
+            table_period_flags("CREATE TABLE t (id INT) WITH SYSTEM VERSIONING");
+        assert!(system_only);
+        assert!(!application_only);
+        assert_eq!(table_period_flags("CREATE TABLE t (id INT)"), (false, false));
+    }
+
+    #[test]
+    fn notable_engines_are_the_mariadb_specific_ones() {
+        assert!(notable_storage_engine("Aria"));
+        assert!(notable_storage_engine("ColumnStore"));
+        assert!(notable_storage_engine("Spider"));
+        assert!(notable_storage_engine("CONNECT"));
+        assert!(notable_storage_engine("S3"));
+        assert!(!notable_storage_engine("InnoDB"));
+        assert!(!notable_storage_engine("MyISAM"));
     }
 
     #[test]

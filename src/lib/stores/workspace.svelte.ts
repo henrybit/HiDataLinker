@@ -75,8 +75,13 @@ export const schemaObjectFolders: SchemaObjectFolder[] = [
 	'policies'
 ];
 
+/** MariaDB folders. Shown only when the probed server has sequences (10.3+). */
+export const mariaObjectFolders: SchemaObjectFolder[] = ['sequences', 'aggregates'];
+
+const objectFolders: SchemaObjectFolder[] = [...schemaObjectFolders, 'aggregates'];
+
 export function isSchemaObjectFolder(folder: FolderKind): folder is SchemaObjectFolder {
-	return (schemaObjectFolders as FolderKind[]).includes(folder);
+	return (objectFolders as FolderKind[]).includes(folder);
 }
 
 export function schemaObjectsKey(schema: string, folder: SchemaObjectFolder) {
@@ -350,7 +355,7 @@ class WorkspaceStore {
 				delete next.indexes[prompt.name];
 				delete next.triggers[prompt.name];
 				delete next.routines[prompt.name];
-				for (const folder of schemaObjectFolders) {
+				for (const folder of objectFolders) {
 					delete next.objects[schemaObjectsKey(prompt.name, folder)];
 				}
 				this.schema = { ...this.schema, [prompt.connectionId]: next };
@@ -1127,7 +1132,7 @@ class WorkspaceStore {
 			await this.loadDatabases(connectionId);
 			if (this.error) return;
 			if (schema) {
-				const loadedObjects = schemaObjectFolders.filter(
+				const loadedObjects = objectFolders.filter(
 					(folder) =>
 						this.schema[connectionId]?.objects[schemaObjectsKey(schema, folder)] !== undefined
 				);
@@ -1236,6 +1241,8 @@ export function folderToKind(folder: FolderKind): ObjectKind {
 			return 'function';
 		case 'sequences':
 			return 'sequence';
+		case 'aggregates':
+			return 'function';
 		case 'types':
 			return 'type';
 		case 'extensions':

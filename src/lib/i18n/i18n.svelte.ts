@@ -95,6 +95,8 @@ export function folderMessageKey(folder: FolderKind): MessageKey {
 			return 'folder.functions';
 		case 'sequences':
 			return 'folder.sequences';
+		case 'aggregates':
+			return 'folder.aggregates';
 		case 'types':
 			return 'folder.types';
 		case 'extensions':

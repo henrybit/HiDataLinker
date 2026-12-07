@@ -49,6 +49,8 @@ export const zh: Record<MessageKey, string> = {
 	'tree.schema': '模式',
 	'tree.database': '数据库',
 	'tree.materializedView': '物化视图',
+	'tree.systemVersioned': '系统版本',
+	'tree.applicationPeriod': '应用期',
 
 	'folder.tables': '表',
 	'folder.views': '视图',
@@ -56,6 +58,7 @@ export const zh: Record<MessageKey, string> = {
 	'folder.triggers': '触发器',
 	'folder.functions': '函数',
 	'folder.sequences': '序列',
+	'folder.aggregates': '聚合函数',
 	'folder.types': '类型',
 	'folder.extensions': '扩展',
 	'folder.policies': '策略',

@@ -1,7 +1,7 @@
 mod identity;
 mod values;
 
-use identity::parse_server_identity;
+use identity::{parse_server_identity, table_period_flags};
 
 use super::dump::{build_dump, build_table_data_dump, DumpDialect};
 use super::engine::DatabaseEngine;
@@ -12,8 +12,8 @@ use super::sql::{apply_default_query_limit, SqlDialect, DEFAULT_QUERY_ROW_LIMIT}
 use crate::error::{AppError, AppResult};
 use crate::models::{
     CharsetCatalog, CharsetInfo, CollationInfo, ColumnInfo, ConnectionProfile, DatabaseInfo,
-    IndexInfo, ObjectKind, QueryResult, RoutineInfo, ServerIdentity, TableInfo, TestConnectionRequest,
-    TriggerInfo, ViewInfo,
+    IndexInfo, ObjectKind, QueryResult, RoutineInfo, SchemaObjectInfo, ServerIdentity, TableInfo,
+    TestConnectionRequest, TriggerInfo, ViewInfo,
 };
 use async_trait::async_trait;
 use mysql_async::prelude::*;
@@ -217,7 +217,7 @@ impl DatabaseEngine for MySqlEngine {
             )
             .await?;
 
-        Ok(rows
+        let mut tables: Vec<TableInfo> = rows
             .into_iter()
             .map(
                 |(name, engine, table_rows, data_length, comment, created_at, updated_at)| {
@@ -230,10 +230,19 @@ impl DatabaseEngine for MySqlEngine {
                         created_at,
                         updated_at,
                         parent: None,
+                        system_versioned: false,
+                        application_period: false,
                     }
                 },
             )
-            .collect())
+            .collect();
+        if self
+            .cached_identity()
+            .is_some_and(|identity| identity.system_versioning)
+        {
+            annotate_table_periods(&mut conn, schema, &mut tables).await;
+        }
+        Ok(tables)
     }
 
     async fn list_views(&self, schema: &str) -> AppResult<Vec<ViewInfo>> {
@@ -347,7 +356,7 @@ impl DatabaseEngine for MySqlEngine {
                         DEFINER,
                         DATE_FORMAT(CREATED, '%Y-%m-%d %H:%i:%s')
                  FROM information_schema.ROUTINES
-                 WHERE ROUTINE_SCHEMA = ?
+                 WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE <> 'AGGREGATE'
                  ORDER BY ROUTINE_TYPE, ROUTINE_NAME",
                 (schema,),
             )
@@ -448,6 +457,7 @@ impl DatabaseEngine for MySqlEngine {
                 format!("SHOW CREATE TABLE {}", qualify(schema, name))
             }
             ObjectKind::Function => format!("SHOW CREATE FUNCTION {}", qualify(schema, name)),
+            ObjectKind::Sequence => format!("SHOW CREATE SEQUENCE {}", qualify(schema, name)),
             ObjectKind::Procedure => format!("SHOW CREATE PROCEDURE {}", qualify(schema, name)),
             ObjectKind::Trigger => format!("SHOW CREATE TRIGGER {}", qualify(schema, name)),
             ObjectKind::Index => {
@@ -461,6 +471,60 @@ impl DatabaseEngine for MySqlEngine {
         let row: Option<Row> = conn.query_first(sql).await?;
         let row = row.ok_or_else(|| AppError::msg("object DDL was empty"))?;
         extract_ddl(&row)
+    }
+
+    async fn list_schema_objects(
+        &self,
+        schema: &str,
+        kind: ObjectKind,
+    ) -> AppResult<Vec<SchemaObjectInfo>> {
+        let sequences = self
+            .cached_identity()
+            .is_some_and(|identity| identity.sequences);
+        if !sequences {
+            return Ok(Vec::new());
+        }
+        validate_ident(schema)?;
+        let mut conn = self.conn().await?;
+        match kind {
+            ObjectKind::Sequence => {
+                let rows: Vec<(String, Option<String>)> = conn
+                    .exec(
+                        "SELECT TABLE_NAME, TABLE_COMMENT
+                         FROM information_schema.TABLES
+                         WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'SEQUENCE'
+                         ORDER BY TABLE_NAME",
+                        (schema,),
+                    )
+                    .await?;
+                Ok(rows
+                    .into_iter()
+                    .map(|(name, comment)| SchemaObjectInfo {
+                        detail: comment.unwrap_or_default(),
+                        name,
+                    })
+                    .collect())
+            }
+            ObjectKind::Function => {
+                let rows: Vec<(String, Option<String>)> = conn
+                    .exec(
+                        "SELECT ROUTINE_NAME, DTD_IDENTIFIER
+                         FROM information_schema.ROUTINES
+                         WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'AGGREGATE'
+                         ORDER BY ROUTINE_NAME",
+                        (schema,),
+                    )
+                    .await?;
+                Ok(rows
+                    .into_iter()
+                    .map(|(name, returns)| SchemaObjectInfo {
+                        detail: returns.unwrap_or_default(),
+                        name,
+                    })
+                    .collect())
+            }
+            _ => Ok(Vec::new()),
+        }
     }
 
     async fn preview_table(
@@ -685,6 +749,21 @@ fn extract_ddl(row: &Row) -> AppResult<String> {
         }
     }
     Err(AppError::msg("unable to read CREATE statement"))
+}
+
+async fn annotate_table_periods(conn: &mut Conn, schema: &str, tables: &mut [TableInfo]) {
+    for table in tables {
+        let sql = format!("SHOW CREATE TABLE {}", qualify(schema, &table.name));
+        let Ok(Some(row)) = conn.query_first::<Row, _>(sql).await else {
+            continue;
+        };
+        let Ok(ddl) = extract_ddl(&row) else {
+            continue;
+        };
+        let (system_versioned, application_period) = table_period_flags(&ddl);
+        table.system_versioned = system_versioned;
+        table.application_period = application_period;
+    }
 }
 
 async fn load_identity(conn: &mut Conn) -> AppResult<ServerIdentity> {
