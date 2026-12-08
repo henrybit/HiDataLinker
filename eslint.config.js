@@ -24,6 +24,12 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['chatgpt-plugin/**/*.cjs'],
+		rules: {
+			'@typescript-eslint/no-require-imports': 'off'
+		}
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {

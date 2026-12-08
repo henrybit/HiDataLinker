@@ -19,7 +19,8 @@
 		"fetch:bundled-node": "node scripts/fetch-bundled-node.mjs",
 		"tauri": "tauri",
 		"tauri:dev": "pnpm fetch:bundled-node && pnpm agents-runtime:build && tauri dev",
-		"tauri:build": "pnpm fetch:bundled-node && pnpm agents-runtime:build && tauri build"
+		"tauri:build": "pnpm fetch:bundled-node && pnpm agents-runtime:build && tauri build",
+		"plugin:chatgpt": "node scripts/test-chatgpt-plugin-mcp.mjs && node scripts/pack-chatgpt-plugin.mjs"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

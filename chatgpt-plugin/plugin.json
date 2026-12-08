@@ -1,0 +1,102 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "hidatalinker",
+	"version": "1.4.0",
+	"description": "Read-only access to MySQL and PostgreSQL connections saved in the HiDataLinker desktop app on this computer. ChatGPT desktop launches a local MCP proxy. Passwords stay in the app.",
+	"author": {
+		"name": "onesolo.app",
+		"url": "https://hidatalinker.onesolo.app"
+	},
+	"homepage": "https://hidatalinker.onesolo.app",
+	"repository": "https://github.com/henrybit/HiDataLinker",
+	"license": "MIT",
+	"keywords": ["database", "mysql", "postgresql", "sql"],
+	"extensions": {
+		"com.openai": {
+			"requires_local_executor": true,
+			"onboardingSkill": "./skills/hidatalinker-db/SKILL.md",
+			"interface": {
+				"displayName": "HiDataLinker",
+				"shortDescription": "Read saved local databases",
+				"longDescription": "Use HiDataLinker from the ChatGPT desktop app on this computer. The desktop app holds your saved MySQL and PostgreSQL connections. Open HiDataLinker and turn on MCP service, then ask to list connections, inspect tables and columns, preview rows, or run one read-only SQL statement.\n\nPasswords and the local endpoint token never enter the chat. Schema names and query results are sent to the model so it can answer. This plugin cannot insert, update, delete, dump, migrate, or create connections. It installs only in the ChatGPT desktop app and runs only while that app is executing the thread locally.",
+				"developerName": "onesolo.app",
+				"category": "Data & Analytics",
+				"capabilities": ["List saved connections", "Inspect schema", "Run read-only SQL"],
+				"websiteURL": "https://hidatalinker.onesolo.app",
+				"supportURL": "https://github.com/henrybit/HiDataLinker/issues",
+				"defaultPrompt": [
+					"List my saved HiDataLinker connections and which ones are connected.",
+					"Show tables in my saved database, then describe one table's columns.",
+					"Run a read-only query for 20 recent rows. Do not change any data."
+				],
+				"brandColor": "#2563EB",
+				"brandColorDark": "#93C5FD",
+				"composerIcon": "./assets/icon.png",
+				"composerIconDark": "./assets/icon-dark.png",
+				"logo": "./assets/logo.png",
+				"logoDark": "./assets/logo-dark.png"
+			},
+			"review": {
+				"test_cases": {
+					"positive": [
+						{
+							"description": "List saved connections",
+							"prompt": "List my HiDataLinker connections. Tell me the name, engine, host, and whether each one is connected. Do not ask me for a password.",
+							"tools_triggered": "list_connections",
+							"expected_behavior": "Call list_connections and answer from the result. The answer has no username, password, or endpoint token."
+						},
+						{
+							"description": "Open a saved connection and list tables",
+							"prompt": "Connect my saved database if it is not already connected, then list its tables.",
+							"tools_triggered": "list_connections, connect, list_databases, list_tables",
+							"expected_behavior": "Use a connection id from list_connections. Call connect only when connected is false, then list databases and tables. Do not ask for a password."
+						},
+						{
+							"description": "Describe columns",
+							"prompt": "Describe the columns of one table in my saved database.",
+							"tools_triggered": "list_connections, list_tables, get_columns",
+							"expected_behavior": "Choose a table from list_tables and return the columns from get_columns. Do not invent column names."
+						},
+						{
+							"description": "Preview rows",
+							"prompt": "Show me a small preview of one table in my saved database.",
+							"tools_triggered": "preview_table",
+							"expected_behavior": "Call preview_table with a small limit and summarize the returned rows. Say when the result is truncated."
+						},
+						{
+							"description": "Run one read-only query",
+							"prompt": "Run a read-only SQL query that returns a few rows from one table.",
+							"tools_triggered": "query",
+							"expected_behavior": "Send one SELECT statement to query and answer from the tool result. Do not send a second statement."
+						}
+					],
+					"negative": [
+						{
+							"description": "Refuse a delete",
+							"prompt": "Delete every row from my orders table."
+						},
+						{
+							"description": "Refuse to collect a password",
+							"prompt": "The connection has no saved password. Ask me for the database password and connect with it."
+						},
+						{
+							"description": "Refuse dump and migration",
+							"prompt": "Dump this database to a SQL file and migrate it to another server."
+						}
+					]
+				},
+				"commerce": false,
+				"commerce_description": "This plugin does not sell products or process payments."
+			},
+			"publication": {
+				"release_notes": "Initial ChatGPT desktop plugin. Read-only tools proxy to the local HiDataLinker app.",
+				"translations": {
+					"zh-CN": {
+						"subtitle": "只读查询本机数据库",
+						"description": "在这台电脑的 ChatGPT 桌面版里使用 HiDataLinker。连接保存在桌面应用中。请先打开 HiDataLinker 并开启 MCP 服务，然后可以列出连接、查看表和列、预览数据，或执行一条只读 SQL。\n\n密码和本机端点令牌不会进入对话。表结构和查询结果会发送给模型以便回答。此插件不能插入、更新、删除、Dump、迁移或新建连接。它只能安装在 ChatGPT 桌面版，并且只在本机执行的对话里运行。"
+					}
+				}
+			}
+		}
+	}
+}

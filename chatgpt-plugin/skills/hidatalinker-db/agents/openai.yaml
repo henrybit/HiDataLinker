@@ -1,0 +1,12 @@
+interface:
+  display_name: 'HiDataLinker'
+  short_description: 'Read saved local databases'
+  icon_small: './assets/icon.png'
+  icon_large: './assets/icon.png'
+  brand_color: '#2563EB'
+  default_prompt: 'List my saved HiDataLinker connections and which ones are connected.'
+policy:
+  allow_implicit_invocation: true
+  products:
+    - CHAT
+    - CODEX
